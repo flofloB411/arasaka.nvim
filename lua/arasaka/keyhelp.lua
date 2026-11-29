@@ -12,7 +12,6 @@ M.BUILTIN = {
   { "gra", "Code action" },
   { "grr", "References" },
   { "gO", "Document outline" },
-  { "]d [d", "Next / previous problem" },
   { "gcc", "Comment line" },
   { "Ctrl-o Ctrl-i", "Jump back / forward" },
 }
@@ -22,13 +21,31 @@ function M.sections()
   local K = require("arasaka.keys")
   local C = require("arasaka.commands")
   local P = require("arasaka.palette")
-  local prompt = { { "SPC", "Command prompt (like :)" } }
+  local KB = require("arasaka.keyboard")
+  local prompt, words = { { "SPC", "Command prompt (like :)" } }, {}
   local aliases = vim.tbl_keys(C.ALIASES)
   table.sort(aliases, function(x, y) return x:lower() < y:lower() end)
   for _, k in ipairs(aliases) do
     local target = C.ALIASES[k] == "help" and "help arasaka" or C.ALIASES[k]
-    prompt[#prompt + 1] = { "SPC " .. k, ":" .. target }
+    if #k == 1 then
+      prompt[#prompt + 1] = { "SPC " .. k, ":" .. target }
+    elseif not target:find("arasaka.keyboard", 1, true) then
+      words[#words + 1] = { "SPC " .. k, ":" .. target }
+    end
   end
+  local p = KB.prefix()
+  local toggles = {}
+  for _, t in ipairs(KB.TOGGLES) do
+    toggles[#toggles + 1] = { (p and (p .. t[1] .. "  ") or "") .. "SPC u" .. t[1], t[2] }
+  end
+  local prev, nxt = KB.prev_key(), KB.next_key()
+  local layout = {
+    { prev .. "d " .. nxt .. "d", "Previous / next problem" },
+    { prev .. "h " .. nxt .. "h", "Previous / next git change" },
+    { prev .. "q " .. nxt .. "q", "Previous / next quickfix entry" },
+  }
+  if KB.umlauts() then layout[#layout + 1] = { "Ö Ä", "Previous / next paragraph ({ })" } end
+  layout[#layout + 1] = { ":Keyboard", "Layout, drawn keyboard, key tester" }
   local general, fkeys, other, seen, normal_keys = {}, {}, {}, {}, {}
   for _, k in ipairs(K.SPEC) do
     if vim.tbl_contains(type(k[1]) == "table" and k[1] or { k[1] }, "n") then normal_keys[k[2]] = true end
@@ -66,9 +83,12 @@ function M.sections()
   end
   return {
     { "Prompt", prompt },
+    { "Prompt words (LazyVim)", words },
     { "General", general },
     { "Debug", fkeys },
     { "Editing & windows", other },
+    { "Keyboard (" .. KB.layout() .. ")", layout },
+    { "Toggles", toggles },
     { "Code (built-in)", b },
   }
 end

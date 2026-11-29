@@ -48,6 +48,16 @@ function M.toggle(key)
   U.info(d.label .. ": " .. tostring(S.get(key)))
 end
 
+-- LSP action with a clear hint instead of "no client" errors
+function M.lsp(action)
+  if #vim.lsp.get_clients({ bufnr = 0 }) == 0 then
+    return U.info(
+      "No language server for this file (" .. (vim.bo.filetype ~= "" and vim.bo.filetype or "no type") .. ")"
+    )
+  end
+  vim.lsp.buf[action]()
+end
+
 local function close_buffer(force)
   local b = vim.api.nvim_get_current_buf()
   if vim.bo[b].modified and not force then
@@ -183,6 +193,8 @@ M.LIST = {
     { nargs = "?", complete = "file" },
   },
   { "Format", "Code", "Format the file (stylua, ruff, clang-format, shfmt or the language server)", false },
+  { "Rename", "Code", "Rename the symbol under the cursor in the project (LSP)", function() M.lsp("rename") end },
+  { "CodeAction", "Code", "Fixes and refactorings at the cursor (LSP)", function() M.lsp("code_action") end },
   { "Indent", "Code", "Detect or set the indentation (2, 4, 8, tab)", false },
   { "TableFormat", "Code", "Align the Markdown table under the cursor", false },
   { "Repl", "Code", "Interactive interpreter (Python, Lua, shell)", lazy("arasaka.repl", "toggle") },
@@ -257,6 +269,12 @@ M.LIST = {
   { "Zen", "Interface", "Distraction-free writing (toggle)", lazy("arasaka.qol", "zen") },
   { "Commands", "Interface", "List of all commands", lazy("arasaka.palette", "open") },
   { "Keys", "Interface", "Key reference", lazy("arasaka.keyhelp", "show") },
+  {
+    "Keyboard",
+    "Interface",
+    "Keyboard layout, drawn keyboard and key tester",
+    function() require("arasaka.settings").open("keyboard") end,
+  },
   { "Tour", "Interface", "The introduction from the first start", lazy("arasaka.tour", "open") },
   { "Messages", "Interface", "Recent notifications", lazy("arasaka.toast", "history_view") },
   {
@@ -284,7 +302,54 @@ M.ALIASES = {
   m = "Menu",
   h = "help", -- SPC h alone opens :help arasaka
   ["?"] = "Commands",
+  -- the LazyVim words (<leader>ff …), so muscle memory from there works: SPC ff Enter
+  ff = "Files",
+  fr = "Recent",
+  fb = "Buffers",
+  fn = "NewFile",
+  fe = "Explorer",
+  fp = "Projects",
+  fc = "Config",
+  ft = "Terminal",
+  [","] = "Buffers",
+  ["/"] = "Grep",
+  sg = "Grep",
+  sw = "GrepWord",
+  ss = "Symbols",
+  sS = "Symbols project",
+  sk = "Keys",
+  sh = "HelpFind",
+  sd = "Diagnostics",
+  sD = "Diagnostics all",
+  sr = "Replace",
+  st = "Todos",
+  sC = "Commands",
+  bb = "buffer #",
+  bd = "Close",
+  bD = "Close!",
+  bo = "CloseOthers",
+  ca = "CodeAction",
+  cr = "Rename",
+  cf = "Format",
+  gg = "Lazygit",
+  gb = "Blame",
+  gd = "Diff",
+  gl = "Log",
+  ghs = "Hunk stage",
+  ghr = "Hunk reset",
+  ghp = "Hunk preview",
+  qq = "confirm qa",
+  qs = "SessionLoad",
+  qS = "SessionSave",
 }
+-- u + toggle letter (SPC uw = wrap), the same letters as the toggle key (ü/\); a real Vim
+-- command of the same name wins (SPC up stays :update)
+for _, t in ipairs(require("arasaka.keyboard").TOGGLES) do
+  local w = "u" .. t[1]
+  if not pcall(vim.api.nvim_parse_cmd, w, {}) then
+    M.ALIASES[w] = ("lua require('arasaka.keyboard').toggle(%q)"):format(t[1])
+  end
+end
 
 M.by_name = {}
 for _, c in ipairs(M.LIST) do
@@ -344,11 +409,8 @@ function M.execute(line, visual)
     return U.warn("'" .. word .. "' could mean: " .. table.concat(own, ", "))
   end
   if not name then
-    -- not ours: hand the whole line to Vim (w, q, e file, s/a/b/, 12, ...)
-    local ok, err = pcall(vim.cmd, line)
-    if ok then return end
-    if tostring(err):match("E492") then return U.warn("Unknown command '" .. word .. "' – SPC ? lists all") end
-    return U.fail(word, err)
+    -- not ours: hand the whole line to Vim (w, q, e file, s/a/b/, 12, ...) through the friction guard
+    return require("arasaka.smooth").run(line)
   end
   if name == "help" and rest == "" then rest = "arasaka" end
   local def = own and M.by_name[(name:gsub("!$", ""))]

@@ -13,7 +13,7 @@ end
 -- (lua/arasaka/commands.lua). Shown by :Keys and in :help arasaka-keys.
 M.SPEC = {
   { "n", "<C-p>", lazy("arasaka.finder", "files"), "Find file" },
-  { { "n", "i", "x" }, "<C-s>", "<Cmd>silent! update<CR><Esc>", "Save" },
+  { { "n", "i", "x" }, "<C-s>", "<Cmd>lua require('arasaka.smooth').save()<CR><Esc>", "Save" },
   { "n", "<S-h>", "<Cmd>bprevious<CR>", "Previous file" },
   { "n", "<S-l>", "<Cmd>bnext<CR>", "Next file" },
   { "n", "]h", lazy("arasaka.gitsigns", "jump", 1), "Next git change" },
@@ -185,6 +185,8 @@ function M.setup(o)
   o = o or require("arasaka.config").options
   keymaps(o)
   require("arasaka.commands").setup()
+  if o.smooth ~= false then require("arasaka.smooth").setup() end
+  require("arasaka.keyboard").setup()
   autocmds(o)
   require("arasaka.mru").setup()
   require("arasaka.qol").setup()

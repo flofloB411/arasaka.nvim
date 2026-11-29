@@ -263,6 +263,19 @@ hl("ArasakaMenuOk", { fg = P.green, bg = P.surface, bold = true })
 hl("ArasakaMenuMissing", { fg = P.red_bright, bg = P.surface, bold = true })
 hl("ArasakaMenuChanged", { fg = P.orange, bg = P.surface })
 hl("ArasakaMenuKey", { fg = P.red_bright, bg = P.red_surface, bold = true })
+-- keycaps of the KEYBOARD page: cap colour + a darker "shadow" line below it; a pressed key loses
+-- its shadow (it goes down) and turns yellow
+hl("ArasakaKeyCap", { fg = P.white, bg = "#1f272b" })
+hl("ArasakaKeyCapShadow", { fg = "#12171a", bg = P.surface })
+hl("ArasakaKeyMod", { fg = P.grey, bg = "#161b1e" })
+hl("ArasakaKeyModShadow", { fg = "#0d1113", bg = P.surface })
+hl("ArasakaKeyMove", { fg = P.cyan_bright, bg = "#123a36", bold = true })
+hl("ArasakaKeyMoveShadow", { fg = "#0a2220", bg = P.surface })
+hl("ArasakaKeyEdit", { fg = P.orange_bright, bg = "#3d2410", bold = true })
+hl("ArasakaKeyEditShadow", { fg = "#241507", bg = P.surface })
+hl("ArasakaKeyOwn", { fg = P.ink, bg = P.red, bold = true })
+hl("ArasakaKeyOwnShadow", { fg = "#7a1015", bg = P.surface })
+hl("ArasakaKeyHit", { fg = P.ink, bg = P.yellow, bold = true })
 
 -- Toasts
 hl("ArasakaToastBody", { fg = P.white, bg = P.surface })

@@ -455,6 +455,64 @@ M.DEFS = {
     apply = function(v) vim.g.arasaka_tour = v end,
   },
 
+  -- KEYBOARD (own page in the settings menu)
+  {
+    key = "kb_layout",
+    cat = "KEYBOARD",
+    label = "Layout",
+    type = "enum",
+    choices = { "auto", "qwertz", "qwerty" },
+    default = "auto",
+    desc = "auto: read from the system (localectl, KDE, XKB_DEFAULT_LAYOUT, macOS). Decides the keys below.",
+    apply = function(_, initial)
+      if not initial and loaded("arasaka.keyboard") then require("arasaka.keyboard").apply() end
+    end,
+  },
+  {
+    key = "kb_format",
+    cat = "KEYBOARD",
+    label = "Keyboard drawing",
+    type = "enum",
+    choices = { "auto", "100%", "75%", "65%", "60%" },
+    default = "auto",
+    desc = "Form factor of the drawn keyboard; auto: the largest that fits the window.",
+    apply = function() end,
+  },
+  {
+    key = "kb_umlauts",
+    cat = "KEYBOARD",
+    label = "ö ä as [ ]  (QWERTZ)",
+    type = "bool",
+    default = true,
+    desc = "QWERTZ only: ö ä work like [ ] (öd/äd diagnostics, äg next git change …), Ö Ä like { }.",
+    apply = function(_, initial)
+      if not initial and loaded("arasaka.keyboard") then require("arasaka.keyboard").apply() end
+    end,
+  },
+  {
+    key = "toggle_prefix",
+    cat = "KEYBOARD",
+    label = "Toggle key",
+    type = "enum",
+    choices = { "auto", "ü", "\\", ",", "off" },
+    default = "auto",
+    desc = "Prefix for quick toggles (+w wrap, +l numbers, +s spell …). auto: ü on QWERTZ, \\ on QWERTY.",
+    apply = function(_, initial)
+      if not initial and loaded("arasaka.keyboard") then require("arasaka.keyboard").apply() end
+    end,
+  },
+  {
+    key = "key_display",
+    cat = "KEYBOARD",
+    label = "Show pressed keys",
+    type = "bool",
+    default = false,
+    desc = "Shows the keys you press and what they do at the bottom right (for learning).",
+    apply = function(v, initial)
+      if (v or not initial) and (v or loaded("arasaka.keyboard")) then require("arasaka.keyboard").key_display(v) end
+    end,
+  },
+
   -- EXPLORER
   {
     key = "explorer_width",

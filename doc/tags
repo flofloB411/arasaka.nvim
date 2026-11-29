@@ -8,6 +8,7 @@
 :Clean	arasaka.txt	/*:Clean*
 :Close	arasaka.txt	/*:Close*
 :CloseOthers	arasaka.txt	/*:CloseOthers*
+:CodeAction	arasaka.txt	/*:CodeAction*
 :Commands	arasaka.txt	/*:Commands*
 :Config	arasaka.txt	/*:Config*
 :Configure	arasaka.txt	/*:Configure*
@@ -26,6 +27,7 @@
 :HelpFind	arasaka.txt	/*:HelpFind*
 :Hunk	arasaka.txt	/*:Hunk*
 :Indent	arasaka.txt	/*:Indent*
+:Keyboard	arasaka.txt	/*:Keyboard*
 :Keys	arasaka.txt	/*:Keys*
 :Lazygit	arasaka.txt	/*:Lazygit*
 :Log	arasaka.txt	/*:Log*
@@ -35,6 +37,7 @@
 :NewProject	arasaka.txt	/*:NewProject*
 :Projects	arasaka.txt	/*:Projects*
 :Recent	arasaka.txt	/*:Recent*
+:Rename	arasaka.txt	/*:Rename*
 :RenameFile	arasaka.txt	/*:RenameFile*
 :Repl	arasaka.txt	/*:Repl*
 :ReplSend	arasaka.txt	/*:ReplSend*
@@ -80,15 +83,19 @@ arasaka-highlights	arasaka.txt	/*arasaka-highlights*
 arasaka-indent	arasaka.txt	/*arasaka-indent*
 arasaka-install	arasaka.txt	/*arasaka-install*
 arasaka-intro	arasaka.txt	/*arasaka-intro*
+arasaka-keyboard	arasaka.txt	/*arasaka-keyboard*
 arasaka-keys	arasaka.txt	/*arasaka-keys*
 arasaka-license	arasaka.txt	/*arasaka-license*
 arasaka-lsp	arasaka.txt	/*arasaka-lsp*
 arasaka-projects	arasaka.txt	/*arasaka-projects*
 arasaka-prompt	arasaka.txt	/*arasaka-prompt*
+arasaka-prompt-words	arasaka.txt	/*arasaka-prompt-words*
 arasaka-quickstart	arasaka.txt	/*arasaka-quickstart*
 arasaka-repl	arasaka.txt	/*arasaka-repl*
 arasaka-session	arasaka.txt	/*arasaka-session*
 arasaka-settings	arasaka.txt	/*arasaka-settings*
+arasaka-smooth	arasaka.txt	/*arasaka-smooth*
+arasaka-toggles	arasaka.txt	/*arasaka-toggles*
 arasaka-ui	arasaka.txt	/*arasaka-ui*
 arasaka-view	arasaka.txt	/*arasaka-view*
 arasaka-zen	arasaka.txt	/*arasaka-zen*

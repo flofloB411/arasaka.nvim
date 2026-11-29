@@ -2,6 +2,36 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
+## [2.1.0] – 2026-11-29
+
+Shortcuts that fit your keyboard, and no more friction in everyday slips.
+
+### Added
+- Keyboard layouts: QWERTY and QWERTZ, detected from the system (XKB_DEFAULT_LAYOUT, KDE,
+  localectl, macOS) or chosen in the settings
+- QWERTZ: `ö ä` work like `[ ]` (`äd`/`öd` problems, `äh` git changes, `äq` quickfix), `Ö Ä` like `{ }`
+- Quick toggles behind one key – `ü` on QWERTZ, `\` on QWERTY, or `,`: `üw` wrap, `ül` numbers,
+  `üs` spell, `üd` diagnostics, `üh` inlay hints … `ü?` lists them
+- KEYBOARD page in `:Settings` and `:Keyboard`: the drawn keyboard in your layout as 100, 75, 65 or
+  60 %, keys coloured by meaning; key tester (keycaps go down, modifiers light up, meaning + tips)
+- "Show pressed keys" (`ük`): what you type and what it does, bottom right (learning aid, off)
+- LazyVim words in the SPC prompt: `ff fr fb fn fe sg sw ss sk sh sd sr st bb bd bo ca cr cf gg gb
+  gd gl ghs qq qs` … and `u` + toggle letter (`SPC uw`)
+- `:Rename`, `:CodeAction`, `:Keyboard`
+- Friction guard (`smooth = true`): `:W :Q :Wq :Qa :X` fixed; unknown commands answer "did you
+  mean …?"; `q:` quits; `:!cmd` output as a toast; no E486 for searches and `:s` without a match;
+  hints for `gf`/`Ctrl-]` misses, `:close` on the last window, `:w` without a name (asks), without
+  permission (`:SudoWrite`) or in the main menu; no W12 question when a file changes outside; crash
+  swap files recovered without questions (`u` goes back to the disk version); no W10 on root files
+- `tests/pty/frictiontest.py`: 50 everyday flows in a real terminal, part of `make test`
+
+### Changed
+- `Ctrl-s` reports why it cannot save instead of failing silently
+- `:Keys` shows the layout keys, the toggles and the prompt words in their own sections
+
+### Fixed
+- Settings: every editing key gives a hint instead of `E21` (2.0.0 had it only for some windows)
+
 ## [2.0.0] – 2026-11-29
 
 Commands instead of key menus, English only, a calmer screen.

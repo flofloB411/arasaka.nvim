@@ -178,7 +178,13 @@ local ok, err = pcall(function()
   for _, sec in ipairs(secs) do
     titles[#titles + 1] = sec[1]
   end
-  check(":Keys: sections", #secs == 5 and table.concat(titles, "|"):find("Debug", 1, true), table.concat(titles, "|"))
+  check(
+    ":Keys: sections",
+    #secs == 8
+      and table.concat(titles, "|"):find("Toggles", 1, true)
+      and table.concat(titles, "|"):find("Keyboard", 1, true),
+    table.concat(titles, "|")
+  )
   local win = KH.show()
   check(":Keys: float open", win and vim.api.nvim_win_is_valid(win))
   local txt = table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false), "\n")
@@ -187,6 +193,129 @@ local ok, err = pcall(function()
     txt:find("SPC f", 1, true) and txt:find("F5", 1, true) and txt:find(":Files", 1, true)
   )
   U.close_win(win)
+
+  ------------------------------------------------------------------ keyboard: layouts, ö ä ü, toggles
+  local KB = require("arasaka.keyboard")
+  local LA = require("arasaka.layout")
+  local KU = require("arasaka.keyboard_ui")
+  S.set("kb_layout", "qwertz")
+  check("qwertz: ö acts as [", vim.fn.maparg("ö", "n") == "[" and vim.fn.maparg("Ä", "n") == "}")
+  check("qwertz: toggles on ü", vim.fn.maparg("üw", "n") ~= "" and KB.prefix() == "ü")
+  S.set("kb_umlauts", false)
+  check("qwertz without umlaut keys: ö free again", vim.fn.maparg("ö", "n") == "")
+  S.reset("kb_umlauts")
+  S.set("kb_layout", "qwerty")
+  check("qwerty: no ö map, toggles on \\", vim.fn.maparg("ö", "n") == "" and vim.fn.maparg("\\w", "n") ~= "")
+  S.set("toggle_prefix", ",")
+  check("toggle key can be changed (,w)", vim.fn.maparg(",w", "n") ~= "" and vim.fn.maparg("\\w", "n") == "")
+  S.reset("toggle_prefix")
+  S.set("kb_layout", "qwertz")
+  local w0 = S.get("wrap")
+  KB.toggle("w")
+  check("toggle w flips wrap", S.get("wrap") == not w0)
+  KB.toggle("w")
+  check(
+    "[ on qwertz = AltGr + 8",
+    (LA.locate("qwertz", "[") or {}).via == "altgr" and LA.locate("qwertz", "[").key.n == "8"
+  )
+  check(
+    ": on qwertz = Shift + .",
+    (LA.locate("qwertz", ":") or {}).via == "shift" and LA.locate("qwertz", ":").key.n == "."
+  )
+  check("[ on qwerty needs no modifier", LA.locate("qwerty", "[").via == nil)
+  local same = true
+  for _, lay in ipairs({ "qwerty", "qwertz" }) do
+    for _, f in ipairs(LA.FORMATS) do
+      local widths = {}
+      for i, r in ipairs(LA.rows(lay, f)) do
+        if not r.spacer and not (f == "100%" and i == 1) then widths[LA.units(r)] = true end
+      end
+      if vim.tbl_count(widths) ~= 1 then same = false end
+    end
+  end
+  check("every keyboard row ends flush (all layouts and formats)", same)
+  check(
+    "auto format: largest that fits",
+    KU.format(200) == "100%" and KU.format(70) == "75%" and KU.format(40) == "60%"
+  )
+  local hits, info = KU.explain("[")
+  check(
+    "key tester: [ lights 8 + AltGr and suggests ö",
+    hits["c:8"] and hits["m:altgr"] and info:find("AltGr + 8", 1, true) and info:find("tip: ö", 1, true),
+    info
+  )
+  hits, info = KU.explain(vim.keycode("<C-s>"))
+  check(
+    "key tester: Ctrl-s lights Ctrl + s, says Save",
+    hits["m:ctrl"] and hits["c:s"] and info:find("Save", 1, true),
+    info
+  )
+  check(
+    "meaning: i = edit, h = move, ö = arasaka",
+    select(2, KB.describe("i")) == "edit"
+      and select(2, KB.describe("h")) == "move"
+      and select(2, KB.describe("ö")) == "arasaka"
+  )
+  check("meaning: n stays a Vim key (only made friendlier)", select(2, KB.describe("n")) == "move")
+  local UI = require("arasaka.settings_ui")
+  UI.open("keyboard")
+  local kst = UI._state
+  local kt = table.concat(vim.api.nvim_buf_get_lines(kst.buf, 0, -1, false), "\n")
+  check(
+    "KEYBOARD page: layout, board, tester",
+    kt:find("QWERTZ", 1, true) and kt:find("Test keys", 1, true) and kt:find("Bksp", 1, true),
+    kt:sub(1, 200)
+  )
+  check("KEYBOARD page: i is edit there too (menu maps ignored)", select(2, KB.describe("i")) == "edit")
+  local seen_text = {}
+  vim.api.nvim_feedkeys("u" .. vim.keycode("<Esc>"), "t", false)
+  KU.test(function(_, t) seen_text[#seen_text + 1] = t end)
+  check(
+    "key tester loop: u explained, Esc ends",
+    vim.tbl_contains(seen_text, "u  →  undo") and vim.fn.getchar(0) == 0,
+    vim.inspect(seen_text)
+  )
+  UI.close()
+  vim.cmd("enew")
+  KB.key_display(true)
+  vim.api.nvim_feedkeys("j", "xt", false)
+  vim.wait(200, function() return KB._kd.win ~= nil end, 10)
+  check("key display shows pressed keys", KB._kd.win and vim.api.nvim_win_is_valid(KB._kd.win))
+  KB.key_display(false)
+  check("key display off closes it", KB._kd.win == nil)
+  vim.cmd("bwipeout!")
+  S.reset("kb_layout")
+
+  ------------------------------------------------------------------ prompt words (LazyVim) and friction guard
+  check(
+    "SPC ff = :Files, SPC sg = :Grep, SPC gg = :Lazygit",
+    res("ff") == "Files" and res("sg") == "Grep" and res("gg") == "Lazygit"
+  )
+  check("SPC uw = toggle wrap", (res("uw") or ""):find("toggle", 1, true) ~= nil)
+  check("SPC up stays Vim's :update (no alias)", CM.ALIASES.up == nil and CM.ALIASES.ul ~= nil)
+  local wv = S.get("wrap")
+  CM.execute("uw")
+  check("SPC uw toggles", S.get("wrap") == not wv)
+  CM.execute("uw")
+  local SM = require("arasaka.smooth")
+  check("typo distance (Grpe -> Grep = 1)", SM.distance("Grpe", "Grep") == 1)
+  check("did you mean: Grpe -> Grep", SM.suggest("Grpe") == "Grep", SM.suggest("Grpe"))
+  check(
+    ":W is fixed to :w",
+    (SM.plan("W") or {}).fix == "w" and (SM.plan("Wq") or {}).fix == "wq" and (SM.plan("Qa!") or {}).fix == "qa!"
+  )
+  check("unknown command -> hint, not run", type((SM.plan("Grpe") or {}).fn) == "function")
+  check(":!cmd -> toast runner", type((SM.plan("!echo x") or {}).fn) == "function" and SM.plan("%!sort") == nil)
+  check("normal commands run unchanged", SM.plan("echo 1") == nil and SM.plan("set wrap") == nil)
+  vim.cmd("enew")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "hello" })
+  check(
+    ":s without a match -> hint, with a match -> runs",
+    SM.plan("s/zzzq/y/") ~= nil and SM.plan("s/hello/x/") == nil
+  )
+  check(":close on the last window -> hint", SM.plan("close") ~= nil)
+  check(":w without a name -> asks", SM.write_problem() == "noname")
+  vim.cmd("bwipeout!")
 
   ------------------------------------------------------------------ :View
   vim.cmd("enew")

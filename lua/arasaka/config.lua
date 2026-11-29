@@ -25,6 +25,7 @@ M.defaults = {
   indent = true,
   sessions = true,
   rootguard = true,
+  smooth = true, -- friction guard: typo fixes, no "Press ENTER", no raw E-errors for everyday mistakes
   -- keys: true = all, false = none, { disable = { "<C-p>", ... } } = single ones off
   keymaps = true,
   -- start values for the settings menu (the user can change them in the menu)

@@ -100,6 +100,45 @@ local function settings_block()
   return out
 end
 
+-- the LazyVim words of the SPC prompt (two or more letters, without the u… toggles)
+local function words_block()
+  local C = require("arasaka.commands")
+  local ws = {}
+  for k, v in pairs(C.ALIASES) do
+    if #k > 1 and not v:find("arasaka.keyboard", 1, true) then ws[#ws + 1] = { k, v } end
+  end
+  table.sort(
+    ws,
+    function(a, b) return a[1]:lower() < b[1]:lower() or (a[1]:lower() == b[1]:lower() and a[1] < b[1]) end
+  )
+  local out, line = {}, "   "
+  for _, w in ipairs(ws) do
+    local cell = ("%-4s %-17s"):format(w[1], w[2])
+    if #line + #cell > 78 then
+      out[#out + 1] = line
+      line = "   "
+    end
+    line = line .. " " .. cell
+  end
+  out[#out + 1] = line
+  return out
+end
+
+-- the toggle letters (ü… / \… / SPC u…)
+local function toggles_block()
+  local out, line = {}, "   "
+  for _, t in ipairs(require("arasaka.keyboard").TOGGLES) do
+    local cell = ("%-2s %-22s"):format(t[1], t[2])
+    if #line + #cell > 78 then
+      out[#out + 1] = line
+      line = "   "
+    end
+    line = line .. " " .. cell
+  end
+  out[#out + 1] = line
+  return out
+end
+
 local function build(template, target)
   local v = vim.version()
   local text = table.concat(vim.fn.readfile(template), "\n")
@@ -109,6 +148,8 @@ local function build(template, target)
     KEYS = table.concat(keys_block(), "\n"),
     SETTINGS = table.concat(settings_block(), "\n"),
     COMMANDS = table.concat(commands_block(), "\n"),
+    WORDS = table.concat(words_block(), "\n"),
+    TOGGLES = table.concat(toggles_block(), "\n"),
   }
   text = text:gsub("{{(%u+)}}", function(k) return repl[k] or ("{{" .. k .. "}}") end)
   local lines = vim.split(text, "\n", { plain = true })

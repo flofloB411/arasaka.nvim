@@ -16,8 +16,10 @@ learn once. Nothing pops up on its own, the screen shows one status line and you
 
 | Area | What you get |
 |---|---|
-| Commands | 59 commands with English names and Tab completion; `:Commands` lists them all |
-| SPC prompt | `Space` opens a prompt like `:` that also takes lower case, unique prefixes and aliases: `SPC f`, `SPC expl`, `SPC run` |
+| Commands | 62 commands with English names and Tab completion; `:Commands` lists them all |
+| SPC prompt | `Space` opens a prompt like `:` that also takes lower case, unique prefixes, aliases and the LazyVim words: `SPC f`, `SPC expl`, `SPC ff`, `SPC sg` |
+| Keyboard | QWERTY and QWERTZ (detected from the system): on QWERTZ `ö ä` work like `[ ]`; quick toggles on `ü` / `\` (`üw` wrap, `ül` numbers, `ü?` all); `:Keyboard` draws your keyboard (100/75/65/60 %) with a key tester |
+| Friction guard | `:W` `:Q` `:Wq` fixed, "did you mean :Grep?", `:!cmd` as a toast, no "Press ENTER", no W12 or swap questions, crash changes restored, clear hints instead of raw E-errors – checked by a 50-case terminal test |
 | Start | A small main menu: new file, find file, recent files, projects, quit, your last three projects |
 | Navigation | Side/full explorer (git colours, preview, trash, filter), fuzzy file/text/buffer/project/help search (fzf), tab bar from two files on |
 | Projects | Starting nvim in a project folder (git, CMake, Cargo, pyproject, …) is remembered; the project comes first in the menu and in `:Projects` |
@@ -64,6 +66,7 @@ git clone https://github.com/flofloB411/arasaka.nvim ~/.local/share/nvim/site/pa
 | `:Settings` | `SPC set…` | every setting |
 | `:Commands` | `SPC ?` | all commands |
 | `:help arasaka` | `SPC h` | the manual |
+| `:Keyboard` | `SPC keyb` | your keyboard, layout and the key tester |
 
 Anything the prompt does not know goes to Vim unchanged, so `SPC w` saves and `SPC e file` edits.
 

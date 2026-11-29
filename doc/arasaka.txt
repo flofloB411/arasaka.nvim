@@ -1,5 +1,5 @@
 *arasaka.txt*  *arasaka* *arasaka.nvim*
-                A complete, plugin-free editor setup for Neovim 0.12+   v2.0.0
+                A complete, plugin-free editor setup for Neovim 0.12+   v2.1.0
 
                                   荒坂  ARASAKA.NVIM
 
@@ -175,6 +175,10 @@ CODE ~
 :Format                                                              *:Format*
     Format the file (stylua, ruff, clang-format, shfmt or the language
     server).
+:Rename                                                              *:Rename*
+    Rename the symbol under the cursor in the project (LSP).
+:CodeAction                                                      *:CodeAction*
+    Fixes and refactorings at the cursor (LSP).
 :Indent [2|4|8|tab]                                                  *:Indent*
     Detect or set the indentation (2, 4, 8, tab).
 :TableFormat                                                    *:TableFormat*
@@ -223,6 +227,8 @@ INTERFACE ~
     List of all commands.
 :Keys                                                                  *:Keys*
     Key reference.
+:Keyboard                                                          *:Keyboard*
+    Keyboard layout, drawn keyboard and key tester.
 :Tour                                                                  *:Tour*
     The introduction from the first start.
 :Messages                                                          *:Messages*
@@ -252,6 +258,28 @@ Aliases: >
     ?  Commands
 <
 Other letters keep their Vim meaning (SPC w saves, SPC e file edits).
+
+                                                        *arasaka-prompt-words*
+The words of LazyVim's <leader> keys work as well, so muscle memory from
+there carries over: SPC ff Enter finds a file, SPC sg Enter searches. >
+    bb   buffer #          bD   Close!            bd   Close
+    bo   CloseOthers       ca   CodeAction        cf   Format
+    cr   Rename            fb   Buffers           fc   Config
+    fe   Explorer          ff   Files             fn   NewFile
+    fp   Projects          fr   Recent            ft   Terminal
+    gb   Blame             gd   Diff              gg   Lazygit
+    ghp  Hunk preview      ghr  Hunk reset        ghs  Hunk stage
+    gl   Log               qq   confirm qa        qS   SessionSave
+    qs   SessionLoad       sC   Commands          sD   Diagnostics all
+    sd   Diagnostics       sg   Grep              sh   HelpFind
+    sk   Keys              sr   Replace           sS   Symbols project
+    ss   Symbols           st   Todos             sw   GrepWord
+<
+SPC u + a toggle letter switches something on or off (SPC uw wrap), the
+same letters as the toggle key (|arasaka-toggles|). Where a word is also a
+real Vim command, Vim wins (SPC up stays `:update`).
+Typos go through the friction guard (|arasaka-smooth|): SPC W saves, SPC
+Grpe answers "did you mean :Grep?".
 Use `prompt_key` to put the prompt on another key or `false` to disable it
 (|arasaka-config|).
 
@@ -263,6 +291,8 @@ key table, also shown by `:Keys`:
 
 PROMPT ~
   SPC               Command prompt (like :)
+  SPC ,             :Buffers
+  SPC /             :Grep
   SPC ?             :Commands
   SPC c             :Commands
   SPC f             :Files
@@ -272,6 +302,44 @@ PROMPT ~
   SPC p             :Projects
   SPC r             :Run
   SPC t             :Terminal
+
+PROMPT WORDS (LAZYVIM) ~
+  SPC bb            :buffer #
+  SPC bD            :Close!
+  SPC bd            :Close
+  SPC bo            :CloseOthers
+  SPC ca            :CodeAction
+  SPC cf            :Format
+  SPC cr            :Rename
+  SPC fb            :Buffers
+  SPC fc            :Config
+  SPC fe            :Explorer
+  SPC ff            :Files
+  SPC fn            :NewFile
+  SPC fp            :Projects
+  SPC fr            :Recent
+  SPC ft            :Terminal
+  SPC gb            :Blame
+  SPC gd            :Diff
+  SPC gg            :Lazygit
+  SPC ghp           :Hunk preview
+  SPC ghr           :Hunk reset
+  SPC ghs           :Hunk stage
+  SPC gl            :Log
+  SPC qq            :confirm qa
+  SPC qs            :SessionLoad
+  SPC qS            :SessionSave
+  SPC sC            :Commands
+  SPC sD            :Diagnostics all
+  SPC sd            :Diagnostics
+  SPC sg            :Grep
+  SPC sh            :HelpFind
+  SPC sk            :Keys
+  SPC sr            :Replace
+  SPC sS            :Symbols project
+  SPC ss            :Symbols
+  SPC st            :Todos
+  SPC sw            :GrepWord
 
 GENERAL ~
   Ctrl-p            Find file
@@ -303,6 +371,36 @@ EDITING & WINDOWS ~
   Esc               Clear search highlight
   Ctrl-h/j/k/l      Go to window
 
+KEYBOARD (QWERTZ) ~
+  öd äd             Previous / next problem
+  öh äh             Previous / next git change
+  öq äq             Previous / next quickfix entry
+  Ö Ä               Previous / next paragraph ({ })
+  :Keyboard         Layout, drawn keyboard, key tester
+
+TOGGLES ~
+  üw  SPC uw        line wrap
+  ül  SPC ul        line numbers
+  üL  SPC uL        relative numbers
+  üs  SPC us        spell checking
+  üd  SPC ud        diagnostics
+  üD  SPC uD        inline diagnostic text
+  üh  SPC uh        inlay hints
+  üf  SPC uf        format on save
+  üa  SPC ua        auto save
+  üp  SPC up        auto pairs
+  üg  SPC ug        indent guides
+  üG  SPC uG        git signs
+  üB  SPC uB        inline git blame
+  üc  SPC uc        cursor line
+  üi  SPC ui        invisible characters
+  üt  SPC ut        tab bar
+  üm  SPC um        mouse
+  üb  SPC ub        background
+  üz  SPC uz        zen mode
+  üv  SPC uv        reading view (:View)
+  ük  SPC uk        show pressed keys
+
 CODE (BUILT-IN) ~
   gd                Go to definition
   K                 Docs under the cursor
@@ -310,7 +408,6 @@ CODE (BUILT-IN) ~
   gra               Code action
   grr               References
   gO                Document outline
-  ]d [d             Next / previous problem
   gcc               Comment line
   Ctrl-o Ctrl-i     Jump back / forward
 
@@ -426,6 +523,67 @@ On exit the open files of the folder are saved; `:SessionLoad` or the main
 menu key s restores them (or automatically with "Restore session on
 start").
 
+KEYBOARD AND LAYOUTS                                        *arasaka-keyboard*
+arasaka knows QWERTY (US) and QWERTZ (German) keyboards. The layout is read
+from the system (XKB_DEFAULT_LAYOUT, KDE, localectl, macOS) or set on the
+KEYBOARD page (`:Keyboard`, also Tab in `:Settings`).
+
+On QWERTZ, [ ] { } \ need AltGr. There ö ä work like [ ] and Ö Ä like
+{ }: äd next problem, öd previous, äh next git change, äq next quickfix
+entry, Ä next paragraph. QWERTY keeps [ ] { } as printed.
+
+                                                             *arasaka-toggles*
+Quick toggles sit behind one key: ü on QWERTZ, \ on QWERTY (setting "Toggle
+key"; also , or off). üw toggles wrap, ü? lists them all. The same letters
+work everywhere as SPC words (SPC uw): >
+    w  line wrap              l  line numbers
+    L  relative numbers       s  spell checking
+    d  diagnostics            D  inline diagnostic text
+    h  inlay hints            f  format on save
+    a  auto save              p  auto pairs
+    g  indent guides          G  git signs
+    B  inline git blame       c  cursor line
+    i  invisible characters   t  tab bar
+    m  mouse                  b  background
+    z  zen mode               v  reading view (:View)
+    k  show pressed keys
+<
+The KEYBOARD page draws your keyboard as 100, 75, 65 or 60 % (auto: the
+largest that fits) with every key coloured by its meaning in normal mode
+(arasaka / move / edit / other). "Test keys" starts the key tester: press a
+key and its keycap goes down, the modifiers it needs (Shift, AltGr, Ctrl)
+light up and the line below says what it does – with a tip when an
+umlaut key does the same without AltGr. Esc ends the test.
+
+"Show pressed keys" (ük) shows what you type and what it does at the
+bottom right while you work – a learning aid, off by default. Text typed
+in insert mode is not shown.
+
+FRICTION GUARD                                                *arasaka-smooth*
+Everyday slips do what was meant or say so in one line, instead of a raw
+error, a "Press ENTER" or a surprise question:
+
+  :W :Q :Wq :Qa :X …      fixed silently (Shift held too long)
+  :Grpe                   "Unknown command – did you mean :Grep?"
+  q:                      quits like :q (the command-line window is still
+                          on Ctrl-f in the command line)
+  :!cmd                   output as a toast, no "Press ENTER"
+  / n :s without a match  "No match for …" instead of E486
+  gf on a missing file    "No file … – :e … creates it"
+  Ctrl-] without a tag    "No definition found" (language server or tags)
+  :close, last window     "This is the last window – :q quits"
+  :w without a name       asks for one
+  :w / Ctrl-s, no rights  points to `:SudoWrite`
+  :w in the main menu     "nothing to save here"
+  file changed outside    reloaded; if you edited it too: a warning, your
+                          text stays (:w keeps it, :e! loads the disk one)
+  crash (swap file)       unsaved changes are restored without the swap
+                          question; u goes back to the disk version
+  editing a menu/:View    a hint instead of E21
+
+Turn it off with `setup({ smooth = false })`. tests/pty/frictiontest.py runs
+every case above in a real terminal.
+
 UI                                                                *arasaka-ui*
 Status line: mode (NORMAL, INSERT, VISUAL, VIEW, ...), file, git branch,
 problems, language server progress, build state, macro recording
@@ -446,6 +604,7 @@ All options are optional. Defaults: >lua
       toasts = true, context_menu = true, autopairs = true,
       lsp = true, format = true, gitsigns = true, indent = true,
       sessions = true, rootguard = true,
+      smooth = true,          -- friction guard (|arasaka-smooth|)
       keymaps = true,         -- false = none, { disable = { "<C-p>" } }
       settings = {},          -- start values for the settings menu
       lsp_servers = {},       -- extra/changed language servers, false = off
@@ -488,10 +647,12 @@ git repositories found under ~/Projects, ~/src, ~/code, ~/dev, ...
 ==============================================================================
 9. SETTINGS MENU                                            *arasaka-settings*
 
-`:Settings` opens all settings by category. Space toggles or steps, h/l
-change values, Enter (also i, a, c) edits: a list for choices, a prompt for
-numbers. r resets one, R resets all, Tab switches to the tool check. Changes
-apply at once and are stored in `stdpath("data")/arasaka/settings.json`.
+`:Settings` opens all settings by category on three pages: SETTINGS,
+KEYBOARD (|arasaka-keyboard|, also `:Keyboard`) and TOOL CHECK; Tab and
+Shift-Tab switch pages. Space toggles or steps, h/l change values, Enter
+(also i, a, c) edits: a list for choices, a prompt for numbers. r resets
+one, R resets all. Changes apply at once and are stored in
+`stdpath("data")/arasaka/settings.json`.
 `:Toggle {key}` switches one directly. Keys usable in
 `setup({ settings = { key = value } })`:
 
@@ -612,6 +773,23 @@ MAIN MENU ~
       opens the explorer at the side.
   tour  (true/false, default true)
       Tour on first start: Shows the short tour once (any time: :Tour).
+
+KEYBOARD ~
+  kb_layout  ("auto" | "qwertz" | "qwerty", default "auto")
+      Layout: auto: read from the system (localectl, KDE, XKB_DEFAULT_LAYOUT,
+      macOS). Decides the keys below.
+  kb_format  ("auto" | "100%" | "75%" | "65%" | "60%", default "auto")
+      Keyboard drawing: Form factor of the drawn keyboard; auto: the largest
+      that fits the window.
+  kb_umlauts  (true/false, default true)
+      ö ä as [ ] (QWERTZ): QWERTZ only: ö ä work like [ ] (öd/äd diagnostics,
+      äg next git change …), Ö Ä like { }.
+  toggle_prefix  ("auto" | "ü" | "\" | "," | "off", default "auto")
+      Toggle key: Prefix for quick toggles (+w wrap, +l numbers, +s spell …).
+      auto: ü on QWERTZ, \ on QWERTY.
+  key_display  (true/false, default false)
+      Show pressed keys: Shows the keys you press and what they do at the
+      bottom right (for learning).
 
 EXPLORER ~
   explorer_width  (20–80, default 34)

@@ -142,10 +142,10 @@ local ok, err = pcall(function()
   vim.api.nvim_set_current_win(st.win)
   vim.api.nvim_feedkeys("Odd~", "x", false)
   check("settings: editing keys give no E21", vim.v.errmsg == "", vim.v.errmsg)
-  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "x", false)
+  vim.api.nvim_feedkeys(vim.keycode("<S-Tab>"), "x", false)
   txt = table.concat(vim.api.nvim_buf_get_lines(st.buf, 0, -1, false), "\n")
   check(
-    "tool check page",
+    "tool check page (Shift-Tab: previous page)",
     txt:find("TOOL CHECK") and txt:find("lazygit") and (txt:find("ALL TOOLS READY") or txt:find("MISSING")),
     st.install_cmd
   )

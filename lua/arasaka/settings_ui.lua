@@ -1,11 +1,14 @@
--- Settings menu: floating window with categories and a "tool check" page.
+-- Settings menu: floating window with three pages: SETTINGS (by category), KEYBOARD (layout,
+-- drawn keyboard, key tester; keyboard_ui.lua) and TOOL CHECK.
 local S = require("arasaka.settings")
 local U = require("arasaka.util")
 local M = {}
 local ns = vim.api.nvim_create_namespace("arasaka_settings")
 local ns_sel = vim.api.nvim_create_namespace("arasaka_settings_sel")
 local WIDTH = 86
-local st = { page = "settings", rows = {}, entries = {}, idx = 1 }
+local st = { page = "settings", rows = {}, entries = {}, idx = 1, width = WIDTH }
+local PAGES = { "settings", "keyboard", "tools" }
+local PAGE_TITLE = { settings = "SETTINGS", keyboard = "KEYBOARD", tools = "TOOL CHECK" }
 
 local function value_chip(d)
   local v = S.get(d.key)
@@ -17,39 +20,42 @@ local function value_chip(d)
 end
 
 local function tabs()
-  local a = st.page == "settings"
-  return {
-    { "  " },
-    { " " .. "SETTINGS" .. " ", a and "ArasakaMenuTab" or "ArasakaMenuTabOff" },
-    { "  " },
-    { " " .. "TOOL CHECK" .. " ", a and "ArasakaMenuTabOff" or "ArasakaMenuTab" },
-    { "     " .. "Tab: switch page", "ArasakaMenuDesc" },
-  }
+  local out = { { "  " } }
+  for _, p in ipairs(PAGES) do
+    out[#out + 1] = { " " .. PAGE_TITLE[p] .. " ", st.page == p and "ArasakaMenuTab" or "ArasakaMenuTabOff" }
+    out[#out + 1] = { "  " }
+  end
+  out[#out + 1] = { "   Tab: next page", "ArasakaMenuDesc" }
+  return out
 end
 
 local function rule(title)
-  local w = WIDTH - 4 - U.dw(title) - 1
+  local w = st.width - 4 - U.dw(title) - 1
   return { { "  " }, { title, "ArasakaMenuCat" }, { " " .. string.rep("─", w), "ArasakaMenuRule" } }
+end
+
+local function setting_row(d, width)
+  local chip = value_chip(d)
+  local changed = not S.is_default(d.key)
+  local label = U.pad("    " .. d.label, width - 4 - U.dw(chip[1]))
+  return {
+    { "  " },
+    { changed and "●" or " ", "ArasakaMenuChanged" },
+    { label:sub(2), "ArasakaMenuLabel" },
+    chip,
+  }
 end
 
 local function build_settings(rows, entries)
   local cat
   for _, d in ipairs(S.DEFS) do
-    if S.available(d) then
+    if S.available(d) and d.cat ~= "KEYBOARD" then
       if d.cat ~= cat then
         cat = d.cat
         if #rows > 2 then rows[#rows + 1] = {} end
         rows[#rows + 1] = rule(cat)
       end
-      local chip = value_chip(d)
-      local changed = not S.is_default(d.key)
-      local label = U.pad("    " .. d.label, WIDTH - 4 - U.dw(chip[1]))
-      rows[#rows + 1] = {
-        { "  " },
-        { changed and "●" or " ", "ArasakaMenuChanged" },
-        { label:sub(2), "ArasakaMenuLabel" },
-        chip,
-      }
+      rows[#rows + 1] = setting_row(d, WIDTH)
       entries[#entries + 1] = { line = #rows, def = d }
     end
   end
@@ -91,6 +97,48 @@ local function build_tools(rows, entries)
   end
 end
 
+-- KEYBOARD page: options, drawn keyboard (with the tester's hits), legend, tester entry
+local function build_keyboard(rows, entries)
+  local KU = require("arasaka.keyboard_ui")
+  local K = require("arasaka.keyboard")
+  local code, source = require("arasaka.layout").detect()
+  rows[#rows + 1] = rule("KEYBOARD")
+  for _, d in ipairs(S.DEFS) do
+    if d.cat == "KEYBOARD" then
+      rows[#rows + 1] = setting_row(d, st.width)
+      entries[#entries + 1] = { line = #rows, def = d }
+    end
+  end
+  rows[#rows + 1] = {}
+  local fmt = KU.format(st.avail or WIDTH)
+  local det = code and ("detected: " .. code .. " via " .. source) or "not detected"
+  rows[#rows + 1] = rule(("%s  %s  (%s)"):format(K.layout():upper(), fmt, det))
+  rows[#rows + 1] = {}
+  for _, r in ipairs(KU.board(fmt, st.kb_hits, st.width)) do
+    rows[#rows + 1] = r
+  end
+  rows[#rows + 1] = KU.legend()
+  rows[#rows + 1] = {}
+  rows[#rows + 1] = {
+    { "    " },
+    { st.kb_testing and " TESTING " or " Test keys ", "ArasakaMenuOn" },
+    { "  " .. (st.kb_info or "Enter: press keys and see what they do on your keyboard"), "ArasakaMenuValue" },
+  }
+  entries[#entries + 1] = { line = #rows, action = "test" }
+  local p = K.prefix()
+  rows[#rows + 1] = {}
+  rows[#rows + 1] = {
+    {
+      ("    %s    %s"):format(
+        K.umlauts() and "ö ä = [ ]   Ö Ä = { }" or "[ ] { } as printed",
+        p and ("toggles: %sw wrap  %sl numbers  %ss spell  %s? all"):format(p, p, p, p)
+          or "toggles: SPC uw, SPC ul, SPC us …"
+      ),
+      "ArasakaMenuDesc",
+    },
+  }
+end
+
 local function current() return st.entries[st.idx] end
 
 local function update_footer()
@@ -99,9 +147,13 @@ local function update_footer()
   local text = ""
   if e and e.def then
     text = e.def.desc .. "  [" .. "default" .. ": " .. tostring(e.def.default) .. "]"
+  elseif e and e.action == "test" then
+    text = "Enter starts the key tester, Esc ends it"
   elseif e and e.tool then
     text = e.tool.path and ("found" .. ": " .. e.tool.path) or ("missing, package" .. ": " .. e.tool.pkg)
   end
+  local maxw = vim.api.nvim_win_get_width(st.win) - 4
+  if U.dw(text) > maxw then text = vim.fn.strcharpart(text, 0, maxw - 1) .. "…" end
   pcall(
     vim.api.nvim_win_set_config,
     st.win,
@@ -125,9 +177,18 @@ local function select(i)
 end
 
 local function render()
+  st.avail = vim.o.columns - 6
+  st.width = WIDTH
+  if st.page == "keyboard" then
+    local KU = require("arasaka.keyboard_ui")
+    st.width = math.max(WIDTH, KU.width(KU.format(st.avail)) + 4)
+  end
+  st.width = math.min(st.width, vim.o.columns - 4)
   local rows, entries = { tabs(), {} }, {}
   if st.page == "settings" then
     build_settings(rows, entries)
+  elseif st.page == "keyboard" then
+    build_keyboard(rows, entries)
   else
     build_tools(rows, entries)
   end
@@ -137,11 +198,22 @@ local function render()
   pcall(vim.api.nvim_win_set_config, st.win, {
     relative = "editor",
     height = h,
-    width = math.min(WIDTH, vim.o.columns - 4),
+    width = st.width,
     row = math.floor((vim.o.lines - h) / 2) - 1,
-    col = math.floor((vim.o.columns - math.min(WIDTH, vim.o.columns - 4)) / 2),
+    col = math.floor((vim.o.columns - st.width) / 2),
   })
   select(st.idx)
+end
+
+local function run_tester()
+  st.kb_testing = true
+  require("arasaka.keyboard_ui").test(function(hits, text)
+    st.kb_hits, st.kb_info = hits, text
+    if not text then st.kb_testing = false end
+    if vim.api.nvim_buf_is_valid(st.buf) then render() end
+  end)
+  st.kb_testing, st.kb_hits, st.kb_info = false, nil, nil
+  if vim.api.nvim_buf_is_valid(st.buf) then render() end
 end
 
 local function change(dir)
@@ -176,6 +248,7 @@ end
 -- (empty prompt: typing "10" means 10, not "610" after the old value).
 local function edit()
   local e = current()
+  if e and e.action == "test" then return run_tester() end
   if not (e and e.def) then return end
   local d = e.def
   if d.type == "bool" then return change(1) end
@@ -257,10 +330,13 @@ function M.open(page)
       render()
     end
   end)
-  map("<Tab>", function()
-    st.page, st.idx = (st.page == "settings") and "tools" or "settings", 1
+  local function next_page(d)
+    local i = vim.fn.index(PAGES, st.page) + 1
+    st.page, st.idx = PAGES[(i - 1 + d) % #PAGES + 1], 1
     render()
-  end)
+  end
+  map("<Tab>", function() next_page(1) end)
+  map("<S-Tab>", function() next_page(-1) end)
   map("y", function()
     if st.install_cmd then
       vim.fn.setreg("+", st.install_cmd)
@@ -306,5 +382,6 @@ M._state = st
 M._change = change
 M._edit = edit
 M._select = select
+M._render = render
 
 return M
