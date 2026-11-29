@@ -217,14 +217,28 @@ local pok, perr = pcall(function()
   check("Makefile: Tabs", vim.bo.expandtab == false)
 
   ----------------------------------------------------------------- Tree-sitter
+  -- with a parser (e.g. the tree-sitter-python package): tree-sitter; without: Vim syntax, no error
+  local function has_parser(lang)
+    local okp, res = pcall(vim.treesitter.language.add, lang)
+    return okp and res ~= nil and res ~= false
+  end
+  local function ts_on() return vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil end
   vim.cmd("edit " .. pmain)
-  check("tree-sitter active: Python", vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)
-  local caps = vim.treesitter.get_captures_at_pos(0, 0, 0)
-  local names = vim.tbl_map(function(c) return c.capture end, caps)
-  check("Python: def = keyword.function", vim.tbl_contains(names, "keyword.function"), table.concat(names, ","))
+  if has_parser("python") then
+    check("tree-sitter active: Python", ts_on())
+    local caps = vim.treesitter.get_captures_at_pos(0, 0, 0)
+    local names = vim.tbl_map(function(c) return c.capture end, caps)
+    check("Python: def = keyword.function", vim.tbl_contains(names, "keyword.function"), table.concat(names, ","))
+  else
+    check("Python without parser: Vim syntax", not ts_on() and vim.bo.syntax == "python", vim.bo.syntax)
+  end
   write(T .. "/script.sh", '#!/bin/bash\nfor f in *; do echo "$f"; done\n')
   vim.cmd("edit " .. T .. "/script.sh")
-  check("tree-sitter active: Bash", vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil)
+  if has_parser("bash") then
+    check("tree-sitter active: Bash", ts_on())
+  else
+    check("Bash without parser: Vim syntax", not ts_on() and vim.bo.syntax == "sh", vim.bo.syntax)
+  end
   vim.cmd("edit " .. T .. "/single/main.cpp")
   check("C++: Vim syntax (no parser)", vim.bo.syntax == "cpp" or vim.b.current_syntax == "cpp", vim.bo.syntax)
 

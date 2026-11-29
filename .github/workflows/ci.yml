@@ -14,7 +14,7 @@ jobs:
       matrix:
         nvim: [v0.12.0, stable]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Neovim ${{ matrix.nvim }}
         run: |
