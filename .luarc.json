@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "LuaJIT",
+  "runtime.path": ["lua/?.lua", "lua/?/init.lua"],
+  "workspace.library": ["$VIMRUNTIME/lua", "${3rd}/luv/library"],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": ["tests/pty", ".git"],
+  "diagnostics.globals": ["vim"],
+  "diagnostics.disable": ["missing-fields", "need-check-nil", "duplicate-set-field", "param-type-mismatch", "assign-type-mismatch", "return-type-mismatch"],
+  "telemetry.enable": false
+}

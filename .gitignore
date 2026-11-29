@@ -1,0 +1,5 @@
+# test runs put everything under /tmp; only local leftovers here
+*.log
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,47 @@
+# Checks formatting, help generation and the headless tests on the oldest supported
+# and the current stable Neovim. The terminal tests (tests/pty) need language servers,
+# gdb and lazygit and run locally: make test
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim: [v0.12.0, stable]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Neovim ${{ matrix.nvim }}
+        run: |
+          curl -fsSL -o nvim.tar.gz https://github.com/neovim/neovim/releases/download/${{ matrix.nvim }}/nvim-linux-x86_64.tar.gz
+          tar xzf nvim.tar.gz
+          echo "$PWD/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep fd-find fzf git build-essential cmake ninja-build python3-pytest python3-venv
+          mkdir -p ~/.local/bin && ln -sf "$(command -v fdfind)" ~/.local/bin/fd
+          pipx install ruff
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Formatting (stylua)
+        uses: JohnnyMorganz/stylua-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: latest
+          args: --check lua colors scripts tests
+
+      - name: Help file up to date
+        run: |
+          nvim --version | head -1
+          make doc
+          git diff --exit-code doc/
+
+      - name: Tests (headless)
+        run: TEST_PATH="$PATH" NVIM="$(command -v nvim)" scripts/test.sh headless

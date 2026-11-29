@@ -1,0 +1,370 @@
+*arasaka.txt*  *arasaka* *arasaka.nvim*
+                A complete, plugin-free editor setup for Neovim {{NVIM}}+   v{{VERSION}}
+
+                                  荒坂  ARASAKA.NVIM
+
+        Near-black canvas, signal red, cyan. Everything built in, nothing
+        downloaded at runtime, no third-party plugins required.
+
+==============================================================================
+CONTENTS                                                    *arasaka-contents*
+
+  1. Introduction ............................ |arasaka-intro|
+  2. Installation ............................ |arasaka-install|
+  3. First steps ............................. |arasaka-quickstart|
+  4. Commands ................................ |arasaka-commands|
+  5. The SPC prompt .......................... |arasaka-prompt|
+  6. Keys .................................... |arasaka-keys|
+  7. Features ................................ |arasaka-features|
+  8. Configuration ........................... |arasaka-config|
+  9. Settings menu ........................... |arasaka-settings|
+ 10. Highlight groups ........................ |arasaka-highlights|
+ 11. Troubleshooting / FAQ ................... |arasaka-faq|
+ 12. License ................................. |arasaka-license|
+
+==============================================================================
+1. INTRODUCTION                                                *arasaka-intro*
+
+arasaka.nvim turns a bare Neovim into a finished editor and lightweight IDE:
+file explorer, fuzzy finder, language servers with completion, build, run,
+test and debug for C, C++, Python, Rust, shell and Lua, a REPL, git signs,
+hunks and blame, sessions, a settings menu and a short tour.
+
+Design rules:
+  • One call: `require("arasaka").setup()` gives you everything.
+  • Everything is an Ex command with a plain English name: `:Files`,
+    `:Grep`, `:Run`, `:Explorer`, ... Tab completes names and arguments.
+    Learn them once, nothing pops up on its own. |arasaka-commands|
+  • <Space> opens a short prompt that works like ":" but also knows the
+    commands in lower case and by unique prefix: SPC files, SPC fi, SPC f.
+    |arasaka-prompt|
+  • A calm screen: one status line, a tab bar only with two or more files,
+    error text only on the cursor line, no popups you did not ask for.
+  • Errors appear as short messages, never as Lua stack traces.
+  • Nothing is downloaded. External programs (fd, ripgrep, fzf, language
+    servers, ...) are used when installed and skipped quietly otherwise;
+    |:checkhealth| arasaka tells you what is missing and how to install it.
+
+==============================================================================
+2. INSTALLATION                                              *arasaka-install*
+
+Requirements: Neovim >= 0.12, a terminal with true colour and a Nerd Font.
+Recommended programs: `fd`, `ripgrep`, `fzf`, `git`, `bat`; language servers
+for the languages you use (see |arasaka-lsp|).
+
+Built-in package manager (Neovim 0.12, |vim.pack|): >lua
+    vim.pack.add({ "https://github.com/flofloB411/arasaka.nvim" })
+    require("arasaka").setup()
+<
+Manual clone: >sh
+    git clone https://github.com/flofloB411/arasaka.nvim \
+      ~/.local/share/nvim/site/pack/arasaka/start/arasaka.nvim
+<   then put `require("arasaka").setup()` into your init.lua.
+
+lazy.nvim (if you already use it): >lua
+    { "flofloB411/arasaka.nvim", lazy = false, priority = 1000, opts = {} }
+<
+A local checkout works too: >lua
+    vim.opt.rtp:prepend(vim.fn.expand("~/src/arasaka.nvim"))
+    require("arasaka").setup()
+<
+After installing run `:checkhealth arasaka` once.
+
+==============================================================================
+3. FIRST STEPS                                            *arasaka-quickstart*
+
+Start `nvim` without a file: a small main menu appears (new file, find
+file, recent files, projects, quit, and your last projects). On the very
+first start a five-page tour explains the basics; `:Tour` shows it again.
+
+The ten commands you need first:
+
+  :Files          find a file in the project        (also Ctrl-p, SPC f)
+  :Grep [text]    search text in the project         (SPC g)
+  :Explorer       file tree at the side               (? inside: its keys)
+  :Projects       switch project                      (SPC p)
+  :Run            run the file or project, builds first (SPC r)
+  :Build          build only
+  :Terminal       floating terminal                   (SPC t)
+  :Settings       every setting, toggled with Enter, saved
+  :Commands       list of all commands                (SPC ?)
+  :help arasaka   this manual                         (SPC h)
+
+Starting nvim inside a project folder (git, CMake, Cargo, pyproject, ...) is
+remembered: the project shows up first in the main menu and in `:Projects`.
+
+==============================================================================
+4. COMMANDS                                                 *arasaka-commands*
+
+Every feature is one of these commands. All take Tab completion; a [range]
+means you can select text first (visual mode) and then type the command.
+{{COMMANDS}}
+
+==============================================================================
+5. THE SPC PROMPT                                             *arasaka-prompt*
+
+<Space> in normal or visual mode opens a one-line prompt at the bottom ("›").
+It is Vim's own input line: history with Up/Down, Tab completion, Esc
+cancels. What you type is resolved in this order:
+
+  1. a short alias:            f g r p t c m h ?   (see below)
+  2. an arasaka command name in any case:   files, FILES, explorer!
+  3. a Vim command written out in full:     set wrap, help, write
+  4. a unique prefix of an arasaka command: expl, lazy, sym
+  5. anything else is passed to Vim as typed: w, q, e file, s/a/b/
+
+An ambiguous prefix lists the candidates instead of guessing. In visual
+mode commands that accept a range (`:Grep`, `:ReplSend`) get the selection.
+
+Aliases: >
+    f  Files      g  Grep       r  Run        p  Projects
+    t  Terminal   c  Commands   m  Menu       h  help arasaka
+    ?  Commands
+<
+Other letters keep their Vim meaning (SPC w saves, SPC e file edits).
+Use `prompt_key` to put the prompt on another key or `false` to disable it
+(|arasaka-config|).
+
+==============================================================================
+6. KEYS                                                         *arasaka-keys*
+
+Only a few keys are added; everything else is a command. Generated from the
+key table, also shown by `:Keys`:
+{{KEYS}}
+
+==============================================================================
+7. FEATURES                                                 *arasaka-features*
+
+MAIN MENU                                                  *arasaka-dashboard*
+Shown when nvim starts without a file. Keys: n new file, f find file, r
+recent files, p projects, s restore session (only when there is one), q
+quit, 1–3 open the last projects. j/k or the arrows move, Enter opens, ?
+lists the commands. `:Menu` shows it again.
+
+EXPLORER                                                    *arasaka-explorer*
+`:Explorer` toggles a side bar, `:Explorer!` or `nvim folder/` opens it full
+screen. Git status colours, tree lines, live updates, preview (P), filter
+with fd (/). Keys inside (also on ?):
+  Enter l          open / expand          h       collapse / parent
+  s S t            vsplit / split / tab   a       new (folder: end with /)
+  r                rename                 c x p   copy / cut / paste
+  d                delete (to trash)      m M     mark / clear marks
+  / Esc            filter / clear         . I     hidden / gitignored
+  - + C            up / set root / :Cd    y Y gy  copy path / rel / name
+  gx               open externally        T       terminal here
+  L W              expand all / collapse  R       reload
+  f < >            full / narrower / wider        q       close
+
+FINDER                                                        *arasaka-finder*
+fzf in a floating terminal with bat preview: `:Files`, `:Grep`, `:GrepWord`,
+`:Buffers`, `:Recent`, `:Projects`, `:Dirs`, `:HelpFind`. Needs `fzf`; `fd`,
+`rg` and `bat` are used when present.
+
+READING VIEW                                                    *arasaka-view*
+`:View` switches the window to a reading view: Markdown markup is hidden
+(bold, links, code fences), lines wrap at word boundaries, numbers and signs
+disappear and the buffer is read-only. The status line shows VIEW instead of
+NORMAL, so you always see whether you are reading or editing. `:View` again
+restores everything.
+
+PROJECTS                                                    *arasaka-projects*
+A folder with .git, CMakeLists.txt, Makefile, pyproject.toml, setup.py,
+Cargo.toml, package.json, go.mod, meson.build, compile_commands.json or
+.arasaka.json is a project. Starting nvim in it, `:cd` into it or picking it
+in `:Projects` remembers it (count and time). Remembered projects come first.
+
+BUILD, RUN, TEST, DEBUG                                        *arasaka-build*
+`:Run` runs (and builds first), `:Build` builds, `:Test` tests, `:Check`
+lints, `:Debug` or F5 debugs. Detected: CMake (with Ninja when installed,
+Debug/Release from the settings), Cargo, Make, Python (pyproject/.venv),
+single C/C++ files (g++/gcc with the chosen standard, optional sanitizers),
+shell, Lua, JavaScript. Errors land in the quickfix list (`:copen`), the
+build log is `:BuildLog`, program arguments `:Args`, target choice
+`:Target`, valgrind `:Valgrind`. Debugging uses the built-in |:Termdebug|
+(gdb) for C/C++ and pdb for Python: F9 breakpoint, F5 start/continue, F10
+over, F11 into, Shift-F11 out, Shift-F5 stop.
+
+REPL                                                            *arasaka-repl*
+`:Repl` toggles a REPL for the file type (ipython/python, lua, bash, node);
+`:ReplSend` sends the line, `:'<,'>ReplSend` the selection, `:ReplSend file`
+the whole file.
+
+LANGUAGE SERVERS                                                 *arasaka-lsp*
+Started on the first opened file when the program is installed: clangd,
+pyright + ruff, lua-language-server, bash-language-server, rust-analyzer,
+taplo, marksman, yaml-language-server. Completion is Neovim's own
+(|lsp-completion|) with fuzzy matching. Neovim's default keys apply: gd
+definition, K docs, grn rename, gra code action, grr references, gO outline.
+`:Symbols` lists the symbols of the file, `:Symbols project` of the
+project, `:Toggle inlay` switches inlay hints. Signature help pops up after
+"(" and "," and with Ctrl-k. A missing server is reported once per file
+type with the install command.
+
+FORMATTING                                                    *arasaka-format*
+`:Format` formats with stylua, ruff, clang-format, shfmt or taplo (falling
+back to the language server). Format on save only runs when the project has
+a config for the formatter (stylua.toml, .clang-format, ruff.toml, ...), so
+foreign code is never reformatted by surprise.
+
+GIT                                                              *arasaka-git*
+Signs in the gutter (]h [h jump), `:Hunk` (preview, stage, reset), `:Diff`
+against HEAD, `:Log` file history, `:Blame` for the line, `:Toggle
+git_blame` for inline blame, `:Lazygit`.
+
+EDITING COMFORT                                              *arasaka-editing*
+Ctrl-s save, Ctrl-/ comment, Alt-j/k move lines, < > keep the selection,
+auto pairs (|arasaka-autopairs|), trailing whitespace trimmed on save,
+missing folders created on :w, last cursor position restored, yank flash,
+`:Replace` project-wide search & replace (literal, undo per file with u),
+`:Replace file` in the current file with live preview, `:Todos`,
+`:Undotree`, right-click context menu, `:SudoWrite` to save root files,
+`:TableFormat` aligns Markdown tables.
+
+                                                           *arasaka-autopairs*
+Brackets and quotes close themselves only before whitespace, end of line or
+a closing bracket; typing the closer skips over it; Backspace between an
+empty pair deletes both; Enter between {} opens an indented block. Quotes
+after a letter (don't) stay single.
+
+INDENTATION                                                   *arasaka-indent*
+Style per file is detected (tabs/spaces, width), .editorconfig wins. Indent
+guides with the current scope in red. `:Indent` shows or changes it.
+
+LARGE FILES                                                  *arasaka-bigfile*
+Files over 1.5 MB or with a line longer than 5000 characters open in a light
+mode: no syntax/tree-sitter, no indent guides, no language server, no undo
+file. A message says so.
+
+ZEN MODE                                                         *arasaka-zen*
+`:Zen` hides numbers, status line, tab bar and signs and centres the text;
+`:Zen` again restores everything.
+
+SESSIONS                                                     *arasaka-session*
+On exit the open files of the folder are saved; `:SessionLoad` or the main
+menu key s restores them (or automatically with "Restore session on
+start").
+
+UI                                                                *arasaka-ui*
+Status line: mode (NORMAL, INSERT, VISUAL, VIEW, ...), file, git branch,
+problems, language server progress, build state, macro recording
+(● REC @q), file type and position. Tab bar only with two or more files
+(click, middle click/✕ closes). Breadcrumbs are off by default (`:Toggle
+breadcrumbs`). Toasts top right (`:Messages` for the history).
+
+==============================================================================
+8. CONFIGURATION                                              *arasaka-config*
+
+All options are optional. Defaults: >lua
+    require("arasaka").setup({
+      prompt_key = "<Space>", -- the SPC prompt; false = none
+      leader = nil,           -- set vim.g.mapleader (nil = leave untouched)
+      editor_defaults = true, -- sensible options (undofile, smartcase, ...)
+      colorscheme = true,     -- load the "arasaka" colour scheme
+      statusline = true, tabline = true, dashboard = true, explorer = true,
+      toasts = true, context_menu = true, autopairs = true,
+      lsp = true, format = true, gitsigns = true, indent = true,
+      sessions = true, rootguard = true,
+      keymaps = true,         -- false = none, { disable = { "<C-p>" } }
+      settings = {},          -- start values for the settings menu
+      lsp_servers = {},       -- extra/changed language servers, false = off
+      integrations = {        -- optional helpers, off by default
+        dirfind = false, dirindex = false, dirindex_service = false,
+        zoxide = true,
+      },
+      treesitter_system_parsers = { "/usr/lib/tree_sitter",
+                                    "/usr/local/lib/tree_sitter" },
+    })
+<
+                                                     *arasaka-config-settings*
+`settings` sets the start value of any entry in the settings menu
+(|arasaka-settings|); what the user changes in the menu wins. Example: >lua
+    settings = { wrap = true, autosave = true, explorer_side = "right" }
+<
+                                                  *arasaka-config-lsp_servers*
+`lsp_servers` takes |vim.lsp.config()| tables. A table extends or replaces a
+built-in server, `false` disables it: >lua
+    lsp_servers = {
+      gopls = { cmd = { "gopls" }, filetypes = { "go" },
+                root_markers = { "go.mod", ".git" } },
+      ruff = false,
+      clangd = { cmd = { "clangd", "--background-index" } },
+    }
+<
+                                                   *arasaka-config-keymaps*
+The few keys are defined in one table (`require("arasaka.keys").SPEC`).
+Turn off single keys with `keymaps = { disable = { "<C-s>" } }` and map your
+own afterwards with |vim.keymap.set()|. If you use <Space> as your leader
+for other mappings, set `prompt_key` to another key.
+
+                                              *arasaka-config-integrations*
+`dirfind` is a program that resolves a folder name to paths (used by `:Cd`);
+`dirindex` is a text file with one folder per line (used for the project
+list); `dirindex_service` is a systemd user unit shown by `:checkhealth`.
+Without them `:Cd` and the project list use remembered projects, zoxide and
+git repositories found under ~/Projects, ~/src, ~/code, ~/dev, ...
+
+==============================================================================
+9. SETTINGS MENU                                            *arasaka-settings*
+
+`:Settings` opens all settings by category. Space toggles or steps, h/l
+change values, Enter (also i, a, c) edits: a list for choices, a prompt for
+numbers. r resets one, R resets all, Tab switches to the tool check. Changes
+apply at once and are stored in `stdpath("data")/arasaka/settings.json`.
+`:Toggle {key}` switches one directly. Keys usable in
+`setup({ settings = { key = value } })`:
+{{SETTINGS}}
+
+==============================================================================
+10. HIGHLIGHT GROUPS                                      *arasaka-highlights*
+
+All groups start with "Arasaka" and can be changed after the colour scheme
+loads: >lua
+    vim.api.nvim_create_autocmd("ColorScheme", { pattern = "arasaka",
+      callback = function()
+        vim.api.nvim_set_hl(0, "ArasakaTabActive",
+          { fg = "#000000", bg = "#54e0cb" })
+      end })
+<
+Important groups: ArasakaDash* (main menu), ArasakaTree* (explorer),
+ArasakaMenu* (settings, lists), ArasakaToast* (messages), ArasakaTab* (tab
+bar), ArasakaCrumb* (breadcrumbs), ArasakaGit* (signs), ArasakaIndent /
+ArasakaIndentScope, ArasakaBlame, ArasakaPickerMatch, ArasakaPrompt (the SPC
+prompt). The colours themselves are in `lua/arasaka/colors.lua`. With
+`colorscheme = false` any other scheme can be used; the Arasaka groups are
+then still defined by the plugin modules that need them.
+
+==============================================================================
+11. TROUBLESHOOTING / FAQ                                        *arasaka-faq*
+
+Icons look like boxes ~
+  Use a Nerd Font in your terminal (e.g. JetBrainsMono Nerd Font).
+
+I forgot a command ~
+  `:Commands` (or SPC ?) lists them all with a description; type to filter.
+  Inside the prompt or after ":" press Tab.
+
+<Space> conflicts with my leader mappings ~
+  Set `prompt_key = "<C-Space>"` (or any key) or `prompt_key = false`.
+
+A feature is missing (finder, grep, lazygit, ...) ~
+  Run `:checkhealth arasaka` or `:Settings tools`. It lists the missing
+  programs and a ready install command for pacman, apt, dnf or brew.
+
+How do I undo a project-wide replace? ~
+  Every file is changed with normal undo history: open it and press u.
+
+How do I reset everything? ~
+  `:Settings`, then R resets all settings. The data lives in
+  `stdpath("data")/arasaka/` (settings, recent files, projects) and
+  `stdpath("state")/arasaka/sessions`.
+
+Startup time ~
+  Heavy modules load on first use; `vim.g.arasaka_startup_ms` holds the
+  measured startup time.
+
+==============================================================================
+12. LICENSE                                                  *arasaka-license*
+
+MIT License. See the LICENSE file in the repository.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
