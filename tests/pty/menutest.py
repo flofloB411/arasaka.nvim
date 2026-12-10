@@ -152,8 +152,9 @@ def main():
     t.pump(0.8)  # fzf reloads the list after each key – confirm only afterwards
     t.send("\r", 3.0, lambda sc: "src/main.py" in sc.text()[-2] and not has("SEARCH TEXT")(sc))
     check("match opens the file", "src/main.py" in s.text()[-2] and has("def f(x: int)")(s), s.text()[-2])
-    ok = t.pump(25, lambda sc: any("✘" in l for l in sc.text()))
-    check("pyright diagnostic ✘ in main.py", ok, dump(t, 8))
+    if shutil.which("pyright-langserver", path=env()["PATH"]):  # optional tool, not on every machine
+        ok = t.pump(25, lambda sc: any("✘" in l for l in sc.text()))
+        check("pyright diagnostic ✘ in main.py", ok, dump(t, 8))
     t.send(" r\r", 2.5, has("DONE"))
     check("SPC r runs Python (output + exit code)", has("hello from main")(s) and (has("DONE // 0")(s) or has("FAILED // exit")(s)), dump(t, 45))
     t.send("q", 0.8)
@@ -170,7 +171,9 @@ def main():
     check("SPC passes Vim commands through (set nonumber)", s.text()[-1].strip().startswith("0"), s.text()[-1])
     t.send(" zzqq\r", 1.0, has("Unknown command"))
     check("unknown word: friendly warning toast", has("Unknown command")(s) and has("WARNING")(s), dump(t, 6))
-    t.send(":Cd gibtsnichtxyz\r", 4.0, has("no folder"))  # dirfind without its index (isolated cache) reads HOME live
+    # dirfind without its index (isolated cache) reads HOME live, twice (search + suggestions): ~3 s each
+    # on a big home, so wait generously (the wait ends as soon as the toast is there)
+    t.send(":Cd gibtsnichtxyz\r", 20.0, has("no folder"))
     check("errors as toast with ERROR chip", has("ERROR")(s) and has("no folder")(s), dump(t, 6))
     t.send(":qa!\r", 1)
     t.wait_exit(3)
@@ -191,18 +194,22 @@ def main():
     check(":Settings opens the settings float", has("SETTINGS")(s) and has("Line numbers")(s), dump(t, 20))
     r = row_of(s, "Line wrap")
     t.send("j", 0.4)
-    t.send(" ", 0.8)
+    # toasts (e.g. "No language server for markdown") can cover the ON/OFF column for a few seconds
+    t.send(" ", 0.8, lambda sc: " ON " in sc.text()[r])
+    t.pump(10, lambda sc: " ON " in sc.text()[r])
     check("Space toggles line wrap ON", " ON " in s.text()[r], s.text()[r])
     sj = json.load(open(XDG + "/data/nvim/arasaka/settings.json"))
     check("setting persistent (JSON)", sj.get("values", {}).get("wrap") is True, sj)
-    t.send(" ", 0.6)
-    check("OFF again", " OFF " in s.text()[r])
+    t.send(" ", 0.6, lambda sc: " OFF " in sc.text()[r])
+    t.pump(10, lambda sc: " OFF " in sc.text()[r])
+    check("OFF again", " OFF " in s.text()[r], s.text()[r])
     t.send("\t", 1.0, has("Test keys"))
     check("Tab: KEYBOARD page with the drawn keyboard", has("Test keys")(s) and has("Bksp")(s), dump(t, 30))
-    t.send("\t", 1.0, has("ALL TOOLS READY"))
-    check("Tab again: tool check", has("TOOL CHECK")(s) and has("lazygit")(s) and has("ALL TOOLS READY")(s))
+    # summary line: all tools there, or the list of missing ones (depends on this machine)
+    t.send("\t", 10, lambda sc: has("ALL TOOLS READY")(sc) or has("MISSING")(sc))
+    check("Tab again: tool check", has("TOOL CHECK")(s) and has("lazygit")(s) and (has("ALL TOOLS READY")(s) or has("MISSING")(s)), dump(t, 45))
     t.send("q", 0.8)
-    check("q closes the settings", not has("ALL TOOLS")(s))
+    check("q closes the settings", not has("TOOL CHECK")(s))
     t.send(":qa!\r", 1); t.kill()
 
     # ---------------------------------------------------------------- start conditions
@@ -216,6 +223,7 @@ def main():
     check("nvim -c: no main menu", not has("Find file")(t.screen))
     t.send(":qa!\r", 1); t.kill()
     t = start(["src"], wait_for="main.py")
+    t.pump(5, has("EXPLORER"))  # the folder is shown first, the explorer takes over a moment later
     check("nvim folder: explorer in full window", has("main.py")(t.screen) and has("EXPLORER")(t.screen), dump(t, 5))
     t.send(":qa!\r", 1); t.kill()
     t = start(["/etc/hostname"], wait_for="ROOT")

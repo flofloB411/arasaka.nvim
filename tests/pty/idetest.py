@@ -77,11 +77,12 @@ def main():
     # compiler error
     t.send("gg/std::cout\rA\x1b", 0.5)
     t.send("o    error_here;\x1b:w\r", 1.0)
-    t.send(":Build\r", 20, has("| error:"))
+    # since 2.2.0 the bottom panel (PROBLEMS tab) replaces the quickfix window
+    t.send(":Build\r", 20, has("7:5"))
     t.pump(2, has("✘"))
-    check("compiler error: toast + error list", has("ERROR")(s) and has("main.cpp|7 col 5| error:")(s), dump(t))
+    check("compiler error: error list (PROBLEMS panel)", has("PROBLEMS")(s) and has("error_here")(s) and has("7:5")(s), dump(t))
     check("compiler error: ✘ in the code", has("✘")(s), dump(t))
-    t.send(":cclose\r", 0.5)
+    t.send(":Panel close\r", 0.5)
     t.send("dd:w\r", 0.8)
     t.send(":Build\r", 20, has("OK in"))
     check("after the fix: build OK", has("BUILD // OK")(s) or has("OK in")(s), dump(t))
@@ -95,7 +96,7 @@ def main():
     lua(t, "vim.fn.TermDebugSendCommand('quit')", None, 1.5)
     lua(t, "vim.fn.TermDebugSendCommand('y')", None, 2.5)  # gdb asks "Quit anyway?" while the program is stopped
     t.pump(2)
-    t.send(":lua vim.g.runcmd = (vim.api.nvim_get_commands({}).Run or {}).definition or 'none'\r", 0.5)
+    t.send(":lua local c = vim.api.nvim_get_commands({}).Run or {}; vim.g.runcmd = c.desc or c.definition or 'none'\r", 0.5)
     t.send(":echo 'RUNCMD=' . g:runcmd\r", 1.5, has("RUNCMD=Run"))
     check("after gdb: our :Run is back", has("RUNCMD=Run the program")(s), s.text()[-1])
     t.send(":qa!\r", 1.5)
@@ -144,6 +145,11 @@ def main():
     has_e = shutil.which("zsh") and subprocess.run(["zsh", "-ic", "whence -w e"], env=env(), capture_output=True, text=True, timeout=10).stdout.strip().endswith("function")
     if has_e:
         zenv = dict(env())
+        # `e` searches $HOME with fd: on a big real home that takes minutes, so use an empty one
+        # for the search and still read the real zsh startup files (ZDOTDIR)
+        os.makedirs(SP + "/fakehome", exist_ok=True)
+        zenv["ZDOTDIR"] = HOME
+        zenv["HOME"] = SP + "/fakehome"
         t = Term(["zsh", "-i"], zenv, W, 40, 140)
         t.pump(3)
         t.send("e test_greet\r", 5, has("def test_greet"))

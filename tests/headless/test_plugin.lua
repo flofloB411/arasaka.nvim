@@ -588,6 +588,10 @@ local ok, err = pcall(function()
   feed("q")
   check("tour: closing is remembered", U.exists(TO.flag) and vim.bo.filetype ~= "arasaka-tour")
   vim.cmd("checkhealth arasaka")
+  -- since Neovim 0.13 :checkhealth fills the buffer asynchronously
+  vim.wait(10000, function()
+    return table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n"):find("setup() was called", 1, true) ~= nil
+  end, 50)
   local hc = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
   check(
     "checkhealth arasaka runs",

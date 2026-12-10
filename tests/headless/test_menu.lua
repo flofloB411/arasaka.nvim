@@ -647,7 +647,12 @@ local ok, err = pcall(function()
   if os.getenv("ARASAKA_INTEGRATIONS") == "1" then
     local cd = require("arasaka.cd")
     local got
+    -- the real index has many "downloads" folders (Steam, Proton ...): then :Cd shows a choice list;
+    -- headless nobody answers it, so take the first (best ranked) entry
+    local sel = vim.ui.select
+    vim.ui.select = function(items, _, on_choice) on_choice(items[1]) end
     cd.resolve("downloads", function(d) got = d end)
+    vim.ui.select = sel
     check(":Cd logic finds downloads via dirindex", got == U.home .. "/Downloads", got)
   end
 end)
