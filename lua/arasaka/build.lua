@@ -316,11 +316,15 @@ local function log_buf()
   return log.buf
 end
 
+M.log_buf = log_buf
+
 local function log_append(lines)
   local b = log_buf()
   vim.bo[b].modifiable = true
   vim.api.nvim_buf_set_lines(b, -1, -1, false, lines)
   vim.bo[b].modifiable = false
+  local pn = package.loaded["arasaka.panel"]
+  if pn then pn.on_log() end
 end
 
 -- progress from ninja "[12/40]" or make/cmake "[ 40%]"
@@ -397,6 +401,10 @@ function M.exec(steps, opts)
   vim.api.nvim_buf_set_lines(b, 0, -1, false, {})
   vim.bo[b].modifiable = false
   local all, t0, i = {}, uv.hrtime(), 0
+  M.last_cwd = opts.cwd
+  if require("arasaka.settings").get("panel") and require("arasaka.config").enabled("panel") then
+    require("arasaka.panel").on_build_start()
+  end
   local function step_done(ok)
     local ms = (uv.hrtime() - t0) / 1e6
     local title = opts.title or steps[#steps][2]
@@ -406,7 +414,11 @@ function M.exec(steps, opts)
     vim.defer_fn(function() vim.cmd.redrawstatus() end, 6000)
     vim.cmd.redrawstatus()
     if not opts.quiet then finish_toast(ok, title, errors, warns, ms) end
-    if (errors > 0 or warns > 0) and opts.open_qf ~= false then
+    local in_panel = false
+    if require("arasaka.settings").get("panel") and require("arasaka.config").enabled("panel") then
+      in_panel = require("arasaka.panel").on_build_done(errors, warns)
+    end
+    if not in_panel and (errors > 0 or warns > 0) and opts.open_qf ~= false then
       vim.cmd("botright copen 8")
       vim.cmd("wincmd p")
     end
@@ -681,6 +693,9 @@ function M.valgrind()
 end
 
 function M.show_log()
+  if require("arasaka.settings").get("panel") and require("arasaka.config").enabled("panel") then
+    return require("arasaka.panel").open("build", { focus = true })
+  end
   local b = log_buf()
   vim.cmd("botright 14split")
   vim.api.nvim_win_set_buf(0, b)

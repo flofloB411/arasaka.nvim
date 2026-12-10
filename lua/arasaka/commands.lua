@@ -265,6 +265,16 @@ M.LIST = {
     function(a) M.toggle(a.args) end,
     { nargs = 1, complete = function(lead) return words(setting_keys())(lead) end },
   },
+  {
+    "Panel",
+    "Interface",
+    "Bottom panel: problems, build output (on/off/toggle)",
+    function(a) require("arasaka.panel").command(a.args) end,
+    {
+      nargs = "?",
+      complete = function(lead) return words(require("arasaka.panel").complete())(lead) end,
+    },
+  },
   { "View", "Interface", "Reading view for Markdown and text (toggle)", lazy("arasaka.qol", "view") },
   { "Zen", "Interface", "Distraction-free writing (toggle)", lazy("arasaka.qol", "zen") },
   { "Commands", "Interface", "List of all commands", lazy("arasaka.palette", "open") },

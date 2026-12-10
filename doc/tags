@@ -35,6 +35,7 @@
 :Messages	arasaka.txt	/*:Messages*
 :NewFile	arasaka.txt	/*:NewFile*
 :NewProject	arasaka.txt	/*:NewProject*
+:Panel	arasaka.txt	/*:Panel*
 :Projects	arasaka.txt	/*:Projects*
 :Recent	arasaka.txt	/*:Recent*
 :Rename	arasaka.txt	/*:Rename*
@@ -87,6 +88,7 @@ arasaka-keyboard	arasaka.txt	/*arasaka-keyboard*
 arasaka-keys	arasaka.txt	/*arasaka-keys*
 arasaka-license	arasaka.txt	/*arasaka-license*
 arasaka-lsp	arasaka.txt	/*arasaka-lsp*
+arasaka-panel	arasaka.txt	/*arasaka-panel*
 arasaka-projects	arasaka.txt	/*arasaka-projects*
 arasaka-prompt	arasaka.txt	/*arasaka-prompt*
 arasaka-prompt-words	arasaka.txt	/*arasaka-prompt-words*

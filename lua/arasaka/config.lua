@@ -16,6 +16,7 @@ M.defaults = {
   tabline = true, -- file tabs at the top (only shown with two or more files)
   dashboard = true,
   explorer = true,
+  panel = true, -- bottom panel (:Panel) with PROBLEMS and BUILD
   toasts = true,
   context_menu = true, -- right-click menu
   autopairs = true,

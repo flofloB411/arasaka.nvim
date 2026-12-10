@@ -153,47 +153,9 @@ end
 
 -- ---------------------------------------------------------------- reading view
 
--- :View toggles a reading view for the current window: markup hidden (bold, links, code
--- fences), soft wrap, no line numbers, buffer read-only. The status line shows VIEW.
-local VIEW_WO = {
-  "conceallevel",
-  "concealcursor",
-  "wrap",
-  "linebreak",
-  "number",
-  "relativenumber",
-  "signcolumn",
-  "list",
-  "cursorline",
-  "colorcolumn",
-}
-function M.view()
-  local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
-  local saved = vim.w[win].arasaka_view
-  if saved then
-    for k, v in pairs(saved.wo) do
-      vim.wo[win][k] = v
-    end
-    vim.bo[buf].modifiable = saved.modifiable
-    U.unguard(buf, saved.guard)
-    vim.w[win].arasaka_view = nil
-    vim.cmd.redrawstatus()
-    return
-  end
-  if vim.bo[buf].buftype ~= "" then return U.warn("View: only for files") end
-  local wo = {}
-  for _, k in ipairs(VIEW_WO) do
-    wo[k] = vim.wo[win][k]
-  end
-  local guard = vim.bo[buf].modifiable and U.read_only(buf, "VIEW is read-only, :View switches back to editing") or {}
-  vim.w[win].arasaka_view = { wo = wo, modifiable = vim.bo[buf].modifiable, guard = guard }
-  local o = vim.wo[win]
-  o.conceallevel, o.concealcursor, o.wrap, o.linebreak = 2, "nc", true, true
-  o.number, o.relativenumber, o.signcolumn, o.list, o.cursorline, o.colorcolumn = false, false, "no", false, false, ""
-  vim.bo[buf].modifiable = false
-  pcall(vim.treesitter.start, buf)
-  vim.cmd.redrawstatus()
-end
+-- :View toggles the reading view for the current window (see reader.lua): markup hidden or drawn
+-- as a document, soft wrap, no line numbers, buffer read-only. The status line shows VIEW.
+function M.view() return require("arasaka.reader").toggle() end
 
 -- ---------------------------------------------------------------- zen mode
 

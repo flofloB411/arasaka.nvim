@@ -16,7 +16,7 @@ learn once. Nothing pops up on its own, the screen shows one status line and you
 
 | Area | What you get |
 |---|---|
-| Commands | 62 commands with English names and Tab completion; `:Commands` lists them all |
+| Commands | 63 commands with English names and Tab completion; `:Commands` lists them all |
 | SPC prompt | `Space` opens a prompt like `:` that also takes lower case, unique prefixes, aliases and the LazyVim words: `SPC f`, `SPC expl`, `SPC ff`, `SPC sg` |
 | Keyboard | QWERTY and QWERTZ (detected from the system): on QWERTZ `ö ä` work like `[ ]`; quick toggles on `ü` / `\` (`üw` wrap, `ül` numbers, `ü?` all); `:Keyboard` draws your keyboard (100/75/65/60 %) with a key tester |
 | Friction guard | `:W` `:Q` `:Wq` fixed, "did you mean :Grep?", `:!cmd` as a toast, no "Press ENTER", no W12 or swap questions, crash changes restored, clear hints instead of raw E-errors – checked by a 50-case terminal test |
@@ -26,7 +26,8 @@ learn once. Nothing pops up on its own, the screen shows one status line and you
 | Code | Language servers (clangd, pyright + ruff, lua-ls, bashls, rust-analyzer, taplo, marksman, yamlls), completion, signature help, symbols, formatting (only with a project config) |
 | Build & debug | `:Run` / `:Build` / `:Test` / `:Check` for CMake (Ninja), Cargo, Make, Python (.venv), single C/C++ files, shell, Lua, JS; errors to quickfix; gdb and pdb with F5/F9/F10/F11; `:Repl` |
 | Git | Signs, `:Hunk preview/stage/reset`, `:Diff`, `:Log`, `:Blame`, `:Lazygit` |
-| Writing | `:View` reading mode for Markdown (status line shows **VIEW**), `:Zen`, `:TableFormat`, spell checking |
+| Panel | `:Panel` bottom panel: **PROBLEMS** (language server, clang-tidy while you type, build), **BUILD** output (opens with every build), **INFO** (type, value and origin of the name under the cursor); resizable, configurable, switch off with `:Panel off` |
+| Writing | `:View` Markdown reader (headings, check boxes you can tick with Enter, links incl. `file.md#heading`, table of contents `gO`, code blocks with syntax; status line shows **VIEW**), `:Zen`, `:TableFormat`, spell checking |
 | Editing | Auto pairs, comment toggle, move lines, `:Replace` across the project, `:Todos`, `:Undotree`, trailing whitespace trim, auto save (optional), `:SudoWrite`, indentation detection + guides |
 | Comfort | `:Settings` (Space toggles, Enter edits, every change is saved), tool check with install command (pacman/apt/dnf/brew), `:checkhealth arasaka`, first-start tour, toasts, right-click menu |
 

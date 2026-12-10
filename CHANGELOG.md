@@ -2,6 +2,26 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
+## [2.2.0] – 2026-11-29
+
+A bottom panel and a real Markdown reader.
+
+### Added
+- `:Panel`: bottom panel with tabs PROBLEMS, BUILD and INFO (tab/shift-tab, mouse on the header).
+  PROBLEMS lists the diagnostics of all open files (language server, clang-tidy via clangd while you
+  type, build errors), grouped by file, de-duplicated against the build, filter by level / file.
+  BUILD shows the live build output and jumps to `file:line:col:`. INFO shows type/value and the
+  definition of the name under the cursor. `:Panel on|off|close|toggle`, setup option `panel = false`
+- PANEL settings: on/off, height in percent (also by dragging), automatic opening (every build /
+  only on problems / never)
+- Reader (`:View`) for Markdown: drawn headings, bullets, check boxes, quotes, rules and code blocks;
+  `Enter` ticks check boxes (saves) and follows links (web, `file.md#heading`, `#heading`), `gO`
+  contents, `]]` `[[` headings, `q` back; the view ends when the buffer is left
+
+### Changed
+- Builds report into the panel instead of the quickfix window (quickfix stays as the fallback with
+  the panel off); `:BuildLog` opens the BUILD tab
+
 ## [2.1.0] – 2026-11-29
 
 Shortcuts that fit your keyboard, and no more friction in everyday slips.

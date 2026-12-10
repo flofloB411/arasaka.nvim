@@ -1,5 +1,5 @@
 *arasaka.txt*  *arasaka* *arasaka.nvim*
-                A complete, plugin-free editor setup for Neovim 0.12+   v2.1.0
+                A complete, plugin-free editor setup for Neovim 0.12+   v2.2.0
 
                                   荒坂  ARASAKA.NVIM
 
@@ -219,6 +219,8 @@ INTERFACE ~
     All settings (tools = tool check).
 :Toggle {setting}                                                    *:Toggle*
     Switch a setting on/off (wrap, spell, tabline, ...).
+:Panel [args]                                                         *:Panel*
+    Bottom panel: problems, build output (on/off/toggle).
 :View                                                                  *:View*
     Reading view for Markdown and text (toggle).
 :Zen                                                                    *:Zen*
@@ -305,8 +307,8 @@ PROMPT ~
 
 PROMPT WORDS (LAZYVIM) ~
   SPC bb            :buffer #
-  SPC bD            :Close!
   SPC bd            :Close
+  SPC bD            :Close!
   SPC bo            :CloseOthers
   SPC ca            :CodeAction
   SPC cf            :Format
@@ -327,8 +329,8 @@ PROMPT WORDS (LAZYVIM) ~
   SPC ghs           :Hunk stage
   SPC gl            :Log
   SPC qq            :confirm qa
-  SPC qs            :SessionLoad
   SPC qS            :SessionSave
+  SPC qs            :SessionLoad
   SPC sC            :Commands
   SPC sD            :Diagnostics all
   SPC sd            :Diagnostics
@@ -336,8 +338,8 @@ PROMPT WORDS (LAZYVIM) ~
   SPC sh            :HelpFind
   SPC sk            :Keys
   SPC sr            :Replace
-  SPC sS            :Symbols project
   SPC ss            :Symbols
+  SPC sS            :Symbols project
   SPC st            :Todos
   SPC sw            :GrepWord
 
@@ -440,11 +442,39 @@ fzf in a floating terminal with bat preview: `:Files`, `:Grep`, `:GrepWord`,
 `rg` and `bat` are used when present.
 
 READING VIEW                                                    *arasaka-view*
-`:View` switches the window to a reading view: Markdown markup is hidden
-(bold, links, code fences), lines wrap at word boundaries, numbers and signs
+`:View` switches the window to a reading view: Markdown is shown as a
+document. Headings get a mark and colour (a rule under the title), bullets
+become dots, check boxes become ☐ / ☑, quotes get a bar, `---` a rule, code
+blocks a dark background with their language on the right and, when a
+tree-sitter parser exists, syntax colours. Bold, links and code spans are
+hidden by concealing; lines wrap at word boundaries, numbers and signs
 disappear and the buffer is read-only. The status line shows VIEW instead of
-NORMAL, so you always see whether you are reading or editing. `:View` again
-restores everything.
+NORMAL. `:View` or `q` restores everything; leaving the buffer ends the view.
+
+Keys in the view: `Enter` ticks / unticks the check box on the line (the file
+is saved at once, unless it had other unsaved changes) or follows the link
+under the cursor (web address in the browser, `file.md#heading` opens the file
+in the reader and jumps to the heading, `#heading` jumps in this file),
+`gO` table of contents, `]]` / `[[` next / previous heading, `/` searches the
+text as always.
+
+BOTTOM PANEL                                                    *arasaka-panel*
+`:Panel` opens a panel below the editor with tabs: PROBLEMS (all diagnostics
+of all open files: language server, clang-tidy through clangd, build errors;
+grouped by file, `Enter` jumps, `s` cycles all / warnings+errors / errors,
+`f` this file / all files), BUILD (the output of the build, follows the end
+while it runs, `Enter` on `file:line:col:` jumps) and INFO (type/value and
+definition of the name under the cursor, from the language server). Tab and
+Shift-Tab switch tabs, `q` closes, a mouse click on a tab header works too.
+`:Panel problems`, `:Panel build`, `:Panel info` open a tab (again = close),
+`:Panel off` switches the panel off completely (`:Panel on` back), `:Panel
+close` hides it. The badges on the tab headers show error / warning counts and
+the build state. Problems from clangd (clang-tidy) appear while you type, no
+build needed. Settings (PANEL): on/off, height in percent (dragging the
+border changes it too) and when it opens by itself: with every build (the
+output; problems switch it to PROBLEMS), only on problems, or never. With
+`panel = false` in `setup()` there is no panel at all; builds then use the
+quickfix list.
 
 PROJECTS                                                    *arasaka-projects*
 A folder with .git, CMakeLists.txt, Makefile, pyproject.toml, setup.py,
@@ -457,7 +487,8 @@ BUILD, RUN, TEST, DEBUG                                        *arasaka-build*
 lints, `:Debug` or F5 debugs. Detected: CMake (with Ninja when installed,
 Debug/Release from the settings), Cargo, Make, Python (pyproject/.venv),
 single C/C++ files (g++/gcc with the chosen standard, optional sanitizers),
-shell, Lua, JavaScript. Errors land in the quickfix list (`:copen`), the
+shell, Lua, JavaScript. Output and problems appear in the bottom panel
+(|arasaka-panel|), with the panel off in the quickfix list (`:copen`); the
 build log is `:BuildLog`, program arguments `:Args`, target choice
 `:Target`, valgrind `:Valgrind`. Debugging uses the built-in |:Termdebug|
 (gdb) for C/C++ and pdb for Python: F9 breakpoint, F5 start/continue, F10
@@ -805,6 +836,18 @@ EXPLORER ~
   explorer_trash  (true/false, default true)
       Delete = trash: d moves to the trash via 'gio trash'. Off: delete
       permanently (with warning).
+
+PANEL ~
+  panel  (true/false, default true)
+      Bottom panel: Panel below the editor with PROBLEMS and BUILD (:Panel).
+      Off: no panel, builds use the quickfix list.
+  panel_height  (10–80, default 30)
+      Height: Panel height in percent of the screen. Dragging the border
+      changes it too.
+  panel_auto  ("build" | "errors" | "never", default "build")
+      Open by itself: build: the panel shows the output of every build, errors
+      switch it to PROBLEMS. errors: only when a build has problems. never:
+      only with :Panel.
 
 ==============================================================================
 10. HIGHLIGHT GROUPS                                      *arasaka-highlights*

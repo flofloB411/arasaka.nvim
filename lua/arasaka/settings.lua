@@ -585,6 +585,43 @@ M.DEFS = {
     desc = "d moves to the trash via 'gio trash'. Off: delete permanently (with warning).",
     apply = function() end,
   },
+
+  -- PANEL
+  {
+    key = "panel",
+    cat = "PANEL",
+    label = "Bottom panel",
+    type = "bool",
+    default = true,
+    desc = "Panel below the editor with PROBLEMS and BUILD (:Panel). Off: no panel, builds use the quickfix list.",
+    apply = function(v, initial)
+      if not initial and not v and loaded("arasaka.panel") then require("arasaka.panel").close() end
+    end,
+  },
+  {
+    key = "panel_height",
+    cat = "PANEL",
+    label = "Height",
+    type = "number",
+    default = 30,
+    min = 10,
+    max = 80,
+    step = 5,
+    desc = "Panel height in percent of the screen. Dragging the border changes it too.",
+    apply = function(_, initial)
+      if not initial and loaded("arasaka.panel") then require("arasaka.panel").apply_settings() end
+    end,
+  },
+  {
+    key = "panel_auto",
+    cat = "PANEL",
+    label = "Open by itself",
+    type = "enum",
+    choices = { "build", "errors", "never" },
+    default = "build",
+    desc = "build: the panel shows the output of every build, errors switch it to PROBLEMS. errors: only when a build has problems. never: only with :Panel.",
+    apply = function() end,
+  },
 }
 
 local by_key = {}

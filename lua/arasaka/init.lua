@@ -4,7 +4,7 @@
 -- options: lua/arasaka/config.lua, manual: :help arasaka
 local M = {}
 
-M.version = "2.1.0"
+M.version = "2.2.0"
 local done = false
 
 local function check_version()
